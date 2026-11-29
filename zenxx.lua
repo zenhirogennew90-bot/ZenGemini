@@ -1648,39 +1648,36 @@ end
 
 do
 	local camNoclipOn = false
-	local hookedPopper = false
+	local zoomCtrl = nil
+	pcall(function()
+		zoomCtrl = require(
+			player:WaitForChild("PlayerScripts")
+				:WaitForChild("PlayerModule")
+				:WaitForChild("CameraModule")
+				:WaitForChild("ZoomController")
+		)
+	end)
 
-	local function enableCamNoclipHook()
-		if hookedPopper then return end
-		local ok, popper = pcall(function()
-			return require(
-				player:WaitForChild("PlayerScripts")
-					:WaitForChild("PlayerModule")
-					:WaitForChild("CameraModule")
-					:WaitForChild("ZoomController")
-					:WaitForChild("Popper")
-			)
-		end)
-		if ok and type(popper) == "function" and hookfunction then
-			hookedPopper = true
-			local oldPopper
-			oldPopper = hookfunction(popper, function(focus, targetDist, ...)
-				if camNoclipOn and gui and gui.Parent then
-					return targetDist
-				end
-				return oldPopper(focus, targetDist, ...)
-			end)
+	local stepName = "ZF_CamNoclip"
+	RunService:BindToRenderStep(stepName, Enum.RenderPriority.Camera.Value + 1, function()
+		if not (gui and gui.Parent) then
+			pcall(function() RunService:UnbindFromRenderStep(stepName) end)
+			return
 		end
-	end
+		if not camNoclipOn or freecamOn or spectateOn then return end
+		if zoomCtrl and type(zoomCtrl.GetZoomRadius) == "function" then
+			local ok, dist = pcall(zoomCtrl.GetZoomRadius)
+			if ok and type(dist) == "number" and dist > 0.6 then
+				local cf = camera.CFrame
+				local focusPos = camera.Focus.Position
+				camera.CFrame = CFrame.new(focusPos - cf.LookVector * dist) * cf.Rotation
+			end
+		end
+	end)
 
 	addToggle(vA, "Kamera Tembus Dinding", function(on)
 		camNoclipOn = on
-		if on then
-			enableCamNoclipHook()
-			toast("Kamera Tembus Dinding: AKTIF")
-		else
-			toast("Kamera Tembus Dinding: MATI")
-		end
+		toast(on and "Kamera Tembus Dinding: AKTIF" or "Kamera Tembus Dinding: MATI")
 	end)
 end
 
