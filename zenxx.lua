@@ -1647,6 +1647,7 @@ do
 end
 
 do
+	local realRS = game:GetService("RunService")
 	local camNoclipOn = false
 	local zoomCtrl = nil
 	pcall(function()
@@ -1659,9 +1660,10 @@ do
 	end)
 
 	local stepName = "ZF_CamNoclip"
-	RunService:BindToRenderStep(stepName, Enum.RenderPriority.Camera.Value + 1, function()
+	pcall(function() realRS:UnbindFromRenderStep(stepName) end)
+	realRS:BindToRenderStep(stepName, Enum.RenderPriority.Camera.Value + 1, function()
 		if not (gui and gui.Parent) then
-			pcall(function() RunService:UnbindFromRenderStep(stepName) end)
+			pcall(function() realRS:UnbindFromRenderStep(stepName) end)
 			return
 		end
 		if not camNoclipOn or freecamOn or spectateOn then return end
