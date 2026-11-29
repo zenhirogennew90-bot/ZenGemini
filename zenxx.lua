@@ -73,6 +73,20 @@ local bv, bg, airPart, platY, origWalk
 ----------------------------------------------------------------
 -- GUI dasar
 ----------------------------------------------------------------
+for _, parentObj in ipairs({
+	(gethui and gethui()) or nil,
+	game:GetService("CoreGui"),
+	player:FindFirstChildOfClass("PlayerGui")
+}) do
+	if parentObj then
+		for _, old in ipairs(parentObj:GetChildren()) do
+			if old.Name == "ZeFeraHub" then
+				pcall(function() old:Destroy() end)
+			end
+		end
+	end
+end
+
 local gui = Instance.new("ScreenGui")
 gui.Name = "ZeFeraHub"
 gui.ResetOnSpawn = false
