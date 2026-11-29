@@ -3013,9 +3013,19 @@ unloadHub = function()
 end
 pcall(function() getgenv().ZeFeraUnload = unloadHub end)
 
+local hookedClick = setmetatable({}, { __mode = "k" })
+local lastClickTime = 0
+local function safePlayClick()
+	local now = os.clock()
+	if now - lastClickTime < 0.15 then return end
+	lastClickTime = now
+	playClick()
+end
+
 local function hookClick(d)
-	if d:IsA("GuiButton") and not d:GetAttribute("NoDragSound") then
-		d.MouseButton1Click:Connect(playClick)
+	if d:IsA("GuiButton") and not d:GetAttribute("NoDragSound") and not hookedClick[d] then
+		hookedClick[d] = true
+		d.MouseButton1Click:Connect(safePlayClick)
 	end
 end
 
