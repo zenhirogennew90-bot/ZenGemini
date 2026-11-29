@@ -3013,11 +3013,19 @@ unloadHub = function()
 end
 pcall(function() getgenv().ZeFeraUnload = unloadHub end)
 
+for _, snd in ipairs(clickSounds or {}) do
+	pcall(function()
+		snd.Looped = false
+		snd.Playing = false
+	end)
+end
+
+local bootTime = os.clock()
 local hookedClick = setmetatable({}, { __mode = "k" })
 local lastClickTime = 0
 local function safePlayClick()
 	local now = os.clock()
-	if now - lastClickTime < 0.15 then return end
+	if now - bootTime < 0.6 or now - lastClickTime < 0.15 then return end
 	lastClickTime = now
 	playClick()
 end
