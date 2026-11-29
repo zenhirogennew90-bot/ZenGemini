@@ -1902,6 +1902,74 @@ darkToggle = addToggle(oA, "Anti Gelap", function(on)
 end)
 addNote(oA, "Terangkan area gelap (fullbright). Pengaturan cahaya asli dikembalikan saat dimatikan.")
 
+do
+	local blurOn = false
+	local blurSaved = {}
+	local fogSaved = nil
+	local blurConns = {}
+
+	local function stripBlur(inst)
+		if inst:IsA("BlurEffect") or inst:IsA("DepthOfFieldEffect") then
+			if inst.Enabled then
+				if blurSaved[inst] == nil then blurSaved[inst] = { Enabled = true } end
+				inst.Enabled = false
+			end
+		elseif inst:IsA("Atmosphere") then
+			if blurSaved[inst] == nil then
+				blurSaved[inst] = { Density = inst.Density, Haze = inst.Haze }
+			end
+			inst.Density = 0
+			inst.Haze = 0
+		end
+	end
+
+	local function applyBlur()
+		blurOn = true
+		fogSaved = { FogEnd = Lighting.FogEnd, FogStart = Lighting.FogStart }
+		Lighting.FogEnd = 1e6
+		Lighting.FogStart = 1e6
+		for _, root in ipairs({ Lighting, camera }) do
+			if root then
+				for _, d in ipairs(root:GetDescendants()) do pcall(stripBlur, d) end
+				table.insert(blurConns, root.DescendantAdded:Connect(function(d)
+					if blurOn then pcall(stripBlur, d) end
+				end))
+			end
+		end
+	end
+
+	local function revertBlur()
+		blurOn = false
+		for _, c in ipairs(blurConns) do pcall(function() c:Disconnect() end) end
+		table.clear(blurConns)
+		if fogSaved then
+			pcall(function()
+				Lighting.FogEnd = fogSaved.FogEnd
+				Lighting.FogStart = fogSaved.FogStart
+			end)
+			fogSaved = nil
+		end
+		for inst, props in pairs(blurSaved) do
+			if inst and inst.Parent then
+				pcall(function()
+					for k, v in pairs(props) do inst[k] = v end
+				end)
+			end
+		end
+		table.clear(blurSaved)
+	end
+
+	addToggle(oA, "Hapus Kabur", function(on)
+		if on then
+			applyBlur()
+			toast("Hapus Kabur: AKTIF")
+		else
+			revertBlur()
+			toast("Hapus Kabur: MATI")
+		end
+	end)
+end
+
 addHeader(oA, "AVATAR PLAYER LAIN")
 avatarToggle = addToggle(oA, "Hide Avatar", function(on)
 	avatarHideOn = on
