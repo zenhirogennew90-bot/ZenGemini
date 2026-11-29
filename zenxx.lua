@@ -2343,7 +2343,7 @@ addHeader(sB, "AUDIO")
 local soundToggle = addToggle(sB, "Suara Klik", function(on) clickOn = on end)
 soundToggle.set(true)
 addSlider(sB, sB, "Volume Klik", 0, 100, math.floor(clickVol * 100), function(v) clickVol = v / 100 end, "%")
-do
+
 	local clickPresets = {
 		{name = "Clean Modern Tap", id = "rbxassetid://6895079853"},
 		{name = "Soft Minimalist UI", id = "rbxassetid://17582213219"},
