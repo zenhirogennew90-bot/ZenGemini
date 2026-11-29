@@ -652,7 +652,7 @@ local function addSlider(parent, scrollFrame, labelText, min, max, initial, onCh
 		end,
 	}
 
-	local dragging = false
+	local dragInput = nil
 	local function setFromX(x)
 		local rel = math.clamp((x - hit.AbsolutePosition.X) / hit.AbsoluteSize.X, 0, 1)
 		value = math.floor(min + rel * (max - min) + 0.5)
@@ -660,24 +660,28 @@ local function addSlider(parent, scrollFrame, labelText, min, max, initial, onCh
 		onChange(value)
 	end
 	hit.InputBegan:Connect(function(i)
+		if sliderReg._active ~= nil then return end
 		if i.UserInputType == Enum.UserInputType.MouseButton1 or i.UserInputType == Enum.UserInputType.Touch then
-			dragging = true
+			sliderReg._active = hit
+			dragInput = i
 			scrollFrame.ScrollingEnabled = false
 			setFromX(i.Position.X)
 		end
 	end)
 	UIS.InputChanged:Connect(function(i)
-		if dragging and (i.UserInputType == Enum.UserInputType.MouseMovement or i.UserInputType == Enum.UserInputType.Touch) then
+		if sliderReg._active == hit and (i == dragInput or i.UserInputType == Enum.UserInputType.MouseMovement) then
 			setFromX(i.Position.X)
 		end
 	end)
 	UIS.InputEnded:Connect(function(i)
-		if i.UserInputType == Enum.UserInputType.MouseButton1 or i.UserInputType == Enum.UserInputType.Touch then
-			dragging = false
+		if sliderReg._active == hit and (i == dragInput or i.UserInputType == Enum.UserInputType.MouseButton1) then
+			sliderReg._active = nil
+			dragInput = nil
 			scrollFrame.ScrollingEnabled = true
 		end
 	end)
 end
+
 
 local function getChar()
 	local c = player.Character
