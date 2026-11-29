@@ -3007,38 +3007,10 @@ unloadHub = function()
 	for _, c in ipairs(conns) do pcall(function() c:Disconnect() end) end
 	pcall(function() tintGui:Destroy() end)
 	pcall(function() skelFolder:Destroy() end)
-	for _, snd in ipairs(clickSounds) do pcall(function() snd:Destroy() end) end
 	pcall(function() gui:Destroy() end)
 	pcall(function() getgenv().ZeFeraUnload = nil end)
 end
 pcall(function() getgenv().ZeFeraUnload = unloadHub end)
-
-local bootTime = os.clock()
-local lastClickTime = 0
-local rawPlayClick = playClick
-playClick = function()
-	local now = os.clock()
-	if now - bootTime < 0.6 or now - lastClickTime < 0.18 then return end
-	lastClickTime = now
-	for _, snd in ipairs(clickSounds or {}) do
-		pcall(function()
-			snd.Looped = false
-			snd:Stop()
-		end)
-	end
-	if rawPlayClick then rawPlayClick() end
-end
-
-local hookedClick = setmetatable({}, { __mode = "k" })
-local function hookClick(d)
-	if d:IsA("GuiButton") and not d:GetAttribute("NoDragSound") and not hookedClick[d] then
-		hookedClick[d] = true
-		d.MouseButton1Click:Connect(playClick)
-	end
-end
-
-for _, d in ipairs(gui:GetDescendants()) do hookClick(d) end
-gui.DescendantAdded:Connect(hookClick)
 
 setOpen(true)
 
