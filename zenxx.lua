@@ -1283,7 +1283,7 @@ do
 end
 
 -- Skeleton & Hide Avatar
-local avatarSaved = setmetatable({}, { __mode = "k" })
+local avatarSaved = {}
 local skelObjs = {}
 skelFolder = Instance.new("Folder")
 skelFolder.Name = "ZeFeraSkeleton"
@@ -1310,11 +1310,15 @@ local function hideAvatar(char)
 	for _, d in ipairs(char:GetDescendants()) do
 		if d:IsA("BasePart") then
 			if d.Name ~= "HumanoidRootPart" then
-				if avatarSaved[d] == nil then avatarSaved[d] = d.Transparency end
+				if avatarSaved[d] == nil and d.Transparency < 1 then
+					avatarSaved[d] = d.Transparency
+				end
 				d.Transparency = 1
 			end
 		elseif d:IsA("Decal") or d:IsA("Texture") then
-			if avatarSaved[d] == nil then avatarSaved[d] = d.Transparency end
+			if avatarSaved[d] == nil and d.Transparency < 1 then
+				avatarSaved[d] = d.Transparency
+			end
 			d.Transparency = 1
 		end
 	end
@@ -1327,11 +1331,17 @@ end
 
 local function restoreAvatars()
 	for inst, v in pairs(avatarSaved) do
-		pcall(function()
-			if inst:IsA("Humanoid") then inst.DisplayDistanceType = v else inst.Transparency = v end
-		end)
-		avatarSaved[inst] = nil
+		if inst and inst.Parent then
+			pcall(function()
+				if inst:IsA("Humanoid") then
+					inst.DisplayDistanceType = v
+				else
+					inst.Transparency = v
+				end
+			end)
+		end
 	end
+	table.clear(avatarSaved)
 end
 
 local function clearSkeleton(plr)
