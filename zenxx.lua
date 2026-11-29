@@ -169,25 +169,6 @@ local function toast(text)
 	end)
 end
 
-local clickSounds = {}
-local baseClick = Instance.new("Sound")
-baseClick.SoundId = "rbxassetid://6042053626"
-baseClick.Volume = clickVol
-baseClick.Parent = gui
-table.insert(clickSounds, baseClick)
-pcall(function() game:GetService("ContentProvider"):PreloadAsync({ baseClick }) end)
-
-local function playClick()
-	if not clickOn then return end
-	local snd = baseClick:Clone()
-	snd.Volume = clickVol
-	snd.PlaybackSpeed = 0.96 + (math.random() * 0.08)
-	snd.Parent = gui
-	snd:Play()
-	snd.Ended:Connect(function() snd:Destroy() end)
-	task.delay(1, function() if snd.Parent then snd:Destroy() end end)
-end
-
 local vp = camera.ViewportSize
 local MENU_W = math.clamp(vp.X - 90, 380, 620)
 local MENU_H = math.clamp(vp.Y - 40, 220, 280)
@@ -2481,53 +2462,6 @@ do
 	end)
 end
 
-addHeader(sB, "AUDIO")
-local soundToggle = addToggle(sB, "Suara Klik", function(on) clickOn = on end)
-soundToggle.set(true)
-addSlider(sB, sB, "Volume Klik", 0, 100, math.floor(clickVol * 100), function(v) clickVol = v / 100 end, "%")
-do
-	local clickPresets = {
-		{name = "Clean Modern Tap", id = "rbxassetid://6895079853"},
-		{name = "Soft Minimalist UI", id = "rbxassetid://17582213219"},
-		{name = "Premium Tactile Click", id = "rbxassetid://88442833509532"},
-		{name = "Smooth Pop", id = "rbxassetid://15675069601"},
-	}
-	local clickPresetIdx = 1
-
-	local function applyClickPreset(id)
-		for _, root in ipairs({gui, game:GetService("SoundService")}) do
-			if root then
-				for _, obj in ipairs(root:GetDescendants()) do
-					if obj:IsA("Sound") then
-						obj.SoundId = id
-					end
-				end
-			end
-		end
-	end
-
-	applyClickPreset(clickPresets[1].id)
-
-	for _, parentObj in ipairs({gui, game:GetService("SoundService")}) do
-		if parentObj then
-			parentObj.DescendantAdded:Connect(function(obj)
-				if obj:IsA("Sound") then
-					local cur = clickPresets[clickPresetIdx]
-					if cur then
-						obj.SoundId = cur.id
-					end
-				end
-			end)
-		end
-	end
-
-	addButton(sB, "Ganti Gaya Suara Klik", function()
-		clickPresetIdx = (clickPresetIdx % #clickPresets) + 1
-		local cur = clickPresets[clickPresetIdx]
-		applyClickPreset(cur.id)
-		toast("Suara Klik: " .. cur.name)
-	end)
-end
 do
 	local TeleportService = game:GetService("TeleportService")
 	local HttpService = game:GetService("HttpService")
@@ -2646,7 +2580,6 @@ local function setOpen(v)
 end
 
 openBtn.MouseButton1Click:Connect(function()
-	playClick()
 	setOpen(not isOpen)
 end)
 closeBtn.MouseButton1Click:Connect(function() setOpen(false) end)
