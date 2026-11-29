@@ -1646,6 +1646,44 @@ do
 	end))
 end
 
+do
+	local camNoclipOn = false
+	local hookedPopper = false
+
+	local function enableCamNoclipHook()
+		if hookedPopper then return end
+		local ok, popper = pcall(function()
+			return require(
+				player:WaitForChild("PlayerScripts")
+					:WaitForChild("PlayerModule")
+					:WaitForChild("CameraModule")
+					:WaitForChild("ZoomController")
+					:WaitForChild("Popper")
+			)
+		end)
+		if ok and type(popper) == "function" and hookfunction then
+			hookedPopper = true
+			local oldPopper
+			oldPopper = hookfunction(popper, function(focus, targetDist, ...)
+				if camNoclipOn and gui and gui.Parent then
+					return targetDist
+				end
+				return oldPopper(focus, targetDist, ...)
+			end)
+		end
+	end
+
+	addToggle(vA, "Kamera Tembus Dinding", function(on)
+		camNoclipOn = on
+		if on then
+			enableCamNoclipHook()
+			toast("Kamera Tembus Dinding: AKTIF")
+		else
+			toast("Kamera Tembus Dinding: MATI")
+		end
+	end)
+end
+
 addHeader(vA, "FREECAM")
 do
 	local fcPos = Vector3.zero
