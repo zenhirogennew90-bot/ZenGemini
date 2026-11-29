@@ -90,7 +90,6 @@ end
 local gui = Instance.new("ScreenGui")
 gui.Name = "ZeFeraHub"
 gui.ResetOnSpawn = false
-gui.IgnoreGuiInset = true
 gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 pcall(function()
 	if gethui then
