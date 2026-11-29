@@ -76,6 +76,15 @@ local bv, bg, airPart, platY, origWalk
 local gui = Instance.new("ScreenGui")
 gui.Name = "ZeFeraHub"
 gui.ResetOnSpawn = false
+gui.IgnoreGuiInset = true
+gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+pcall(function()
+	if gethui then
+		gui.Parent = gethui()
+	elseif game:GetService("CoreGui") then
+		gui.Parent = game:GetService("CoreGui")
+	end
+end)
 gui.DisplayOrder = 999
 gui.Parent = guiParent
 
@@ -1654,13 +1663,14 @@ do
 	local realRS = game:GetService("RunService")
 	local camNoclipOn = false
 	local zoomCtrl = nil
-	pcall(function()
-		zoomCtrl = require(
-			player:WaitForChild("PlayerScripts")
-				:WaitForChild("PlayerModule")
-				:WaitForChild("CameraModule")
-				:WaitForChild("ZoomController")
-		)
+	task.spawn(function()
+		pcall(function()
+			local ps = player:WaitForChild("PlayerScripts", 10)
+			local pm = ps and ps:WaitForChild("PlayerModule", 10)
+			local cm = pm and pm:WaitForChild("CameraModule", 10)
+			local zc = cm and cm:WaitForChild("ZoomController", 10)
+			if zc then zoomCtrl = require(zc) end
+		end)
 	end)
 
 	local stepName = "ZF_CamNoclip"
