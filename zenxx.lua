@@ -341,6 +341,7 @@ local tabs, pages = {}, {}
 local currentTab = 0
 
 do
+    local searchWrap = Instance.new("Frame")
 	searchWrap.BackgroundColor3 = Color3.fromRGB(22, 22, 32)
 	ext.searchWrap = searchWrap
 	corner(searchWrap, 8)
