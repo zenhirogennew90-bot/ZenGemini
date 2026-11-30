@@ -73,31 +73,11 @@ local bv, bg, airPart, platY, origWalk
 ----------------------------------------------------------------
 -- GUI dasar
 ----------------------------------------------------------------
-for _, parentObj in ipairs({
-	(gethui and gethui()) or nil,
-	game:GetService("CoreGui"),
-	player:FindFirstChildOfClass("PlayerGui")
-}) do
-	if parentObj then
-		for _, old in ipairs(parentObj:GetChildren()) do
-			if old.Name == "ZeFeraHub" then
-				pcall(function() old:Destroy() end)
-			end
-		end
-	end
-end
 
 local gui = Instance.new("ScreenGui")
 gui.Name = "ZeFeraHub"
 gui.ResetOnSpawn = false
 gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
-pcall(function()
-	if gethui then
-		gui.Parent = gethui()
-	elseif game:GetService("CoreGui") then
-		gui.Parent = game:GetService("CoreGui")
-	end
-end)
 gui.DisplayOrder = 999
 gui.Parent = guiParent
 
@@ -202,7 +182,7 @@ local title = Instance.new("TextLabel")
 title.Size = UDim2.fromOffset(132, 40)
 title.Position = UDim2.fromOffset(12, 0)
 title.BackgroundTransparency = 1
-title.Text = "ZEFERA HUB v4.2 A"
+title.Text = "ZEFERA HUB v4.2 B"
 title.Font = Enum.Font.GothamBlack
 title.TextSize = 14
 title.TextColor3 = Color3.new(1, 1, 1)
@@ -1036,7 +1016,6 @@ attachToggle = addToggle(tA, "Attach Bawah Tanah", function(on)
 		end
 		toast("Menempel di bawah " .. current.DisplayName)
 	else
-		local _, _, hum = getChar()
 		if hum then hum.PlatformStand = false end
 	end
 end)
@@ -1239,8 +1218,70 @@ local function isTarget(plr)
 	return false
 end
 
+local targetEspObjs = {}
+
+local function clearTargetEsp(plr)
+	local e = targetEspObjs[plr]
+	if e then
+		if e.gui then e.gui:Destroy() end
+		if e.hl then e.hl:Destroy() end
+		targetEspObjs[plr] = nil
+	end
+end
+
+local function buildTargetEsp(plr)
+	if plr == player then return end
+	local char = plr.Character
+	local head = char and (char:FindFirstChild("Head") or char:FindFirstChild("HumanoidRootPart"))
+	if not head then return end
+	clearTargetEsp(plr)
+
+	local bb = Instance.new("BillboardGui")
+	bb.Name = "TargetESP_" .. plr.Name
+	bb.Adornee = head
+	bb.AlwaysOnTop = true
+	bb.Size = UDim2.fromOffset(130, 36)
+	bb.StudsOffset = Vector3.new(0, 3.2, 0)
+	bb.MaxDistance = 5000
+	bb.Parent = gui
+
+	local pill = Instance.new("Frame")
+	pill.Size = UDim2.fromScale(1, 1)
+	pill.BackgroundColor3 = Color3.fromRGB(28, 22, 10)
+	pill.BackgroundTransparency = 0.25
+	pill.BorderSizePixel = 0
+	pill.Parent = bb
+	corner(pill, 8)
+	local ps = Instance.new("UIStroke", pill)
+	ps.Thickness = 1.8
+	ps.Color = Color3.fromRGB(255, 200, 40)
+
+	local label = Instance.new("TextLabel")
+	label.Size = UDim2.new(1, -8, 1, 0)
+	label.Position = UDim2.fromOffset(4, 0)
+	label.BackgroundTransparency = 1
+	label.RichText = true
+	label.Font = Enum.Font.GothamBold
+	label.TextSize = 13
+	label.TextColor3 = Color3.fromRGB(255, 215, 90)
+	label.TextTruncate = Enum.TextTruncate.AtEnd
+	label.Text = escapeRich(plr.DisplayName)
+	label.Parent = pill
+
+	local hl = Instance.new("Highlight")
+	hl.Adornee = char
+	hl.FillColor = Color3.fromRGB(255, 200, 40)
+	hl.FillTransparency = 0.75
+	hl.OutlineColor = Color3.fromRGB(255, 215, 60)
+	hl.OutlineTransparency = 0
+	hl.DepthMode = Enum.HighlightDepthMode.AlwaysOnTop
+	hl.Parent = char
+
+	targetEspObjs[plr] = { gui = bb, hl = hl, label = label }
+end
+
 local function espWanted(plr)
-	return plr ~= player and (espOn or (targetEspOn and isTarget(plr)))
+	return plr ~= player and espOn
 end
 
 local function refreshEsp()
@@ -1249,6 +1290,12 @@ local function refreshEsp()
 			if not espObjs[plr] then buildEsp(plr) end
 		else
 			clearEsp(plr)
+		end
+
+		if targetEspOn and plr ~= player and isTarget(plr) then
+			if not targetEspObjs[plr] then buildTargetEsp(plr) end
+		else
+			clearTargetEsp(plr)
 		end
 	end
 end
@@ -1291,6 +1338,22 @@ do
 					nameCol, escapeRich(plr.DisplayName), d
 				)
 				e.hl.OutlineColor = e.ps.Color
+			end
+		end
+			for plr, e in pairs(targetEspObjs) do
+			local char = plr.Character
+			local root = char and char:FindFirstChild("HumanoidRootPart")
+			if not (targetEspOn and isTarget(plr)) then
+				clearTargetEsp(plr)
+			elseif not root or not e.gui.Adornee or not e.gui.Adornee.Parent then
+				clearTargetEsp(plr)
+				if char and targetEspOn and isTarget(plr) then task.defer(buildTargetEsp, plr) end
+			elseif myRoot then
+				local d = math.floor((root.Position - myRoot.Position).Magnitude + 0.5)
+				e.label.Text = string.format(
+					'<font color="rgb(255,215,90)"><b>[TARGET] %s</b></font>\n<font size="11" color="rgb(255,240,180)">%d m</font>',
+					escapeRich(plr.DisplayName), d
+				)
 			end
 		end
 	end)
@@ -1428,45 +1491,6 @@ do
 		end
 	end)
 end
-
-RunService.RenderStepped:Connect(function(dt)
-	if not flying then return end
-	local _, root, hum = getChar()
-	if not (root and hum) then return end
-
-	hum:ChangeState(11)
-	hum.PlatformStand = true
-	-- Paksa Velocity nol agar tidak dideteksi jatuh/terbang oleh server
-	root.AssemblyLinearVelocity = Vector3.zero 
-	root.AssemblyAngularVelocity = Vector3.zero
-
-	local cf = camera.CFrame
-	local md = hum.MoveDirection
-	if md.Magnitude <= 0.15 then md = Vector3.zero end
-
-	local fl = Vector3.new(cf.LookVector.X, 0, cf.LookVector.Z)
-	local fr = Vector3.new(cf.RightVector.X, 0, cf.RightVector.Z)
-	fl = fl.Magnitude > 0 and fl.Unit or Vector3.zero
-	fr = fr.Magnitude > 0 and fr.Unit or Vector3.zero
-
-	local dir = cf.LookVector * md:Dot(fl) + cf.RightVector * md:Dot(fr)
-	if up then dir += Vector3.yAxis end
-	if down then dir -= Vector3.yAxis end
-
-	-- Pindahkan CFrame karakter secara manual sesuai flySpeed
-	if dir.Magnitude > 0.01 then
-		root.CFrame = root.CFrame + (dir.Unit * (flySpeed * dt))
-	end
-
-	-- Putar karakter mengikuti arah pandangan (atau biarkan jika flyLockOn)
-	if flyLockOn then
-		flyLockCF = flyLockCF or root.CFrame.Rotation
-		root.CFrame = CFrame.new(root.Position) * flyLockCF
-	else
-		flyLockCF = nil
-		root.CFrame = CFrame.new(root.Position) * cf.Rotation
-	end
-end)
 
 do
 	local MAX_TARGETS = 3
@@ -2525,38 +2549,56 @@ end
 ----------------------------------------------------------------
 -- Gerakan fly & buka/tutup menu
 ----------------------------------------------------------------
-RunService.RenderStepped:Connect(function()
+local ctrlMod = nil
+pcall(function()
+	local ps = player:FindFirstChild("PlayerScripts")
+	local pm = ps and ps:FindFirstChild("PlayerModule")
+	if pm then ctrlMod = require(pm:WaitForChild("ControlModule")) end
+end)
+
+RunService.RenderStepped:Connect(function(dt)
 	if not flying then return end
 	local _, root, hum = getChar()
-	if not (root and hum and bv and bg) then return end
+	if not (root and hum) then return end
 
 	hum:ChangeState(11)
+	hum.PlatformStand = true
+	root.AssemblyLinearVelocity = Vector3.zero
+	root.AssemblyAngularVelocity = Vector3.zero
+
 	local cf = camera.CFrame
-	local md = hum.MoveDirection
-	if md.Magnitude <= 0.15 then md = Vector3.zero end
+	local moveVec = Vector3.zero
 
-	local fl = Vector3.new(cf.LookVector.X, 0, cf.LookVector.Z)
-	local fr = Vector3.new(cf.RightVector.X, 0, cf.RightVector.Z)
-	fl = fl.Magnitude > 0 and fl.Unit or Vector3.zero
-	fr = fr.Magnitude > 0 and fr.Unit or Vector3.zero
-
-	local dir = cf.LookVector * md:Dot(fl) + cf.RightVector * md:Dot(fr)
-	if up then dir += Vector3.yAxis end
-	if down then dir -= Vector3.yAxis end
-
-	if dir.Magnitude > 0.01 then
-		bv.Velocity = dir.Unit * flySpeed
+	if ctrlMod and type(ctrlMod.GetMoveVector) == "function" then
+		local ok, mv = pcall(function() return ctrlMod:GetMoveVector() end)
+		if ok and typeof(mv) == "Vector3" and mv.Magnitude > 0.05 then
+			moveVec = (cf.LookVector * -mv.Z) + (cf.RightVector * mv.X)
+		end
 	else
-		bv.Velocity = Vector3.zero
-		root.AssemblyLinearVelocity = Vector3.zero
+		local md = hum.MoveDirection
+		if md.Magnitude > 0.15 then
+			local fl = Vector3.new(cf.LookVector.X, 0, cf.LookVector.Z)
+			local fr = Vector3.new(cf.RightVector.X, 0, cf.RightVector.Z)
+			fl = fl.Magnitude > 0 and fl.Unit or Vector3.zero
+			fr = fr.Magnitude > 0 and fr.Unit or Vector3.zero
+			moveVec = cf.LookVector * md:Dot(fl) + cf.RightVector * md:Dot(fr)
+		end
+	end
+
+	if up then moveVec += Vector3.yAxis end
+	if down then moveVec -= Vector3.yAxis end
+
+	local targetPos = root.Position
+	if moveVec.Magnitude > 0.01 then
+		targetPos = targetPos + (moveVec.Unit * (flySpeed * dt))
 	end
 
 	if flyLockOn then
 		flyLockCF = flyLockCF or root.CFrame.Rotation
-		bg.CFrame = flyLockCF
+		root.CFrame = CFrame.new(targetPos) * flyLockCF
 	else
 		flyLockCF = nil
-		bg.CFrame = cf
+		root.CFrame = CFrame.new(targetPos) * cf.Rotation
 	end
 end)
 
@@ -2942,8 +2984,6 @@ end
 pcall(function() getgenv().ZeFeraUnload = unloadHub end)
 
 setOpen(true)
-toast("Update sistem terbaru berhasil dimuat!")
-
 
 end, function(e) return debug.traceback(tostring(e), 2) end)
 
