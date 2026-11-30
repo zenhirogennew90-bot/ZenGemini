@@ -182,7 +182,7 @@ local title = Instance.new("TextLabel")
 title.Size = UDim2.fromOffset(132, 40)
 title.Position = UDim2.fromOffset(12, 0)
 title.BackgroundTransparency = 1
-title.Text = "ZEFERA HUB v4.4A"
+title.Text = "ZEFERA HUB v4.2D"
 title.Font = Enum.Font.GothamBlack
 title.TextSize = 14
 title.TextColor3 = Color3.new(1, 1, 1)
@@ -678,6 +678,65 @@ registerPanel(openBtn)
 -- TAB 1: GERAK
 ----------------------------------------------------------------
 addHeader(gA, "GERAK")
+local flyAtt, flyLV, flyAO = nil, nil, nil
+local function stopFly()
+	flying = false
+	flyLockCF = nil
+	if flyLV then flyLV:Destroy() flyLV = nil end
+	if flyAO then flyAO:Destroy() flyAO = nil end
+	if flyAtt then flyAtt:Destroy() flyAtt = nil end
+	local _, _, hum = getChar()
+	if hum then
+		hum.AutoRotate = true
+		hum:ChangeState(Enum.HumanoidStateType.GettingUp)
+	end
+end
+
+local flyToggle
+flyToggle = addToggle(gA, "Fly", function(on)
+	local _, root, hum = getChar()
+	if on then
+		if not (root and hum) then
+			flying = false
+			return
+		end
+		stopFly()
+		flying = true
+		flyLockCF = root.CFrame.Rotation
+		hum.AutoRotate = false
+		root.AssemblyLinearVelocity = Vector3.zero
+		root.AssemblyAngularVelocity = Vector3.zero
+
+		flyAtt = Instance.new("Attachment")
+		flyAtt.Name = "ZF_FlyAtt"
+		flyAtt.Parent = root
+
+		flyLV = Instance.new("LinearVelocity")
+		flyLV.Name = "ZF_FlyLV"
+		flyLV.Attachment0 = flyAtt
+		flyLV.MaxForce = math.huge
+		flyLV.VectorVelocity = Vector3.zero
+		flyLV.Parent = root
+
+		flyAO = Instance.new("AlignOrientation")
+		flyAO.Name = "ZF_FlyAO"
+		flyAO.Mode = Enum.OrientationAlignmentMode.OneAttachment
+		flyAO.Attachment0 = flyAtt
+		flyAO.MaxTorque = math.huge
+		flyAO.Responsiveness = 45
+		flyAO.CFrame = root.CFrame.Rotation
+		flyAO.Parent = root
+	else
+		stopFly()
+	end
+end)
+
+addToggle(gA, "Fly Bebas Lihat", function(on)
+	flyLockOn = on
+	local _, root = getChar()
+	flyLockCF = on and (root and root.CFrame.Rotation or nil) or nil
+end)
+local noclipToggle = addToggle(gA, "Noclip", function(on) noclip = on end)
 do
 	RunService.Stepped:Connect(function()
 		if not ext.nc2 then return end
@@ -689,7 +748,8 @@ do
 				if p:IsA("BasePart") and p.CanCollide then
 					p.CanCollide = false
 				end
-			end
+			end			
+			
 			hum:ChangeState(Enum.HumanoidStateType.Freefall)
 			root.AssemblyLinearVelocity = Vector3.zero
 			root.CFrame = root.CFrame - Vector3.new(0, 0.75, 0)
@@ -820,7 +880,7 @@ end)
 	if hum then hum.WalkSpeed = walkSpeed end
 end)
 
-
+addSlider(gB, gB, "Fly Speed", 10, 300, flySpeed, function(v) flySpeed = v end, nil, 1000)
 addSlider(gB, gB, "Fly Speed", 10, 300, flySpeed, function(v) flySpeed = v end, nil, 1000)
 addSlider(gB, gB, "Walk Speed", 16, 200, walkSpeed, function(v) walkSpeed = v end, nil, 500)
 
@@ -897,7 +957,7 @@ do
 	mkFloat("DOWN", 76, 1.1, function(v) down = v end)
 
 	RunService.Heartbeat:Connect(function()
-		local active = (flying == true) or (airwalk == true) or (freecamOn == true) or (ext.nc2 == true)
+    	local active = (flying == true) or (airwalk == true) or (freecamOn == true)
 		if udBox.Visible ~= active then
 			udBox.Visible = active
 			if not active then
@@ -2547,6 +2607,68 @@ end
 -- Gerakan fly & buka/tutup menu
 ----------------------------------------------------------------
 local ctrlMod = nil
+local function getAnalogVec()
+	if not ctrlMod then
+		pcall(function()
+			local ps = player:FindFirstChild("PlayerScripts")
+			local pm = ps and ps:FindFirstChild("PlayerModule")
+			if pm then ctrlMod = require(pm:WaitForChild("ControlModule")) end
+		end)
+	end
+	if ctrlMod and type(ctrlMod.GetMoveVector) == "function" then
+		local ok, mv = pcall(function() return ctrlMod:GetMoveVector() end)
+		if ok and typeof(mv) == "Vector3" then
+			return mv.Magnitude > 0.12 and mv or Vector3.zero
+		end
+	end
+	return Vector3.zero
+end
+
+RunService.RenderStepped:Connect(function()
+	if not flying then return end
+	local _, root, hum = getChar()
+	if not (root and hum and flyLV and flyAO and flyLV.Parent) then
+		if flyToggle and flyToggle.on then flyToggle.set(false) end
+		return
+	end
+
+	hum.AutoRotate = false
+	local cf = camera.CFrame
+	local mv = getAnalogVec()
+	local dir = Vector3.zero
+
+	if mv.Magnitude > 0 then
+		if flyLockOn then
+			local lookFlat = Vector3.new(cf.LookVector.X, 0, cf.LookVector.Z)
+			local rightFlat = Vector3.new(cf.RightVector.X, 0, cf.RightVector.Z)
+			lookFlat = lookFlat.Magnitude > 0 and lookFlat.Unit or Vector3.zero
+			rightFlat = rightFlat.Magnitude > 0 and rightFlat.Unit or Vector3.zero
+			dir = (lookFlat * -mv.Z) + (rightFlat * mv.X)
+		else
+			dir = (cf.LookVector * -mv.Z) + (cf.RightVector * mv.X)
+		end
+	end
+
+	if up then dir += Vector3.yAxis end
+	if down then dir -= Vector3.yAxis end
+
+	if dir.Magnitude > 0.01 then
+		flyLV.VectorVelocity = dir.Unit * flySpeed
+	else
+		flyLV.VectorVelocity = Vector3.zero
+		root.AssemblyLinearVelocity = Vector3.zero
+	end
+
+	if flyLockOn then
+		flyLockCF = flyLockCF or root.CFrame.Rotation
+		flyAO.CFrame = flyLockCF
+	else
+		flyLockCF = nil
+		flyAO.CFrame = cf.Rotation
+	end
+end)
+
+local ctrlMod = nil
 local function getMoveVec()
 	if not ctrlMod then
 		pcall(function()
@@ -3178,15 +3300,14 @@ end
 -- Respawn & Unload
 ----------------------------------------------------------------
 track(player.CharacterAdded:Connect(function()
-	bv, bg = nil, nil
-	flying = false
-	if flyToggle.on then flyToggle.on = false flyToggle.set(false) end
+	stopFly()
+	if flyToggle and flyToggle.on then flyToggle.on = false flyToggle.set(false) end
 	if comboToggle.on then comboToggle.on = false comboToggle.set(false) end
 	if airToggle.on then airToggle.set(false) end
 end))
 
 unloadHub = function()
-	for _, t in ipairs({ comboToggle, flyToggle, noclipToggle, ext.nc2T, airToggle, infJumpToggle, speedToggle, attachToggle, spectateToggle, freecamToggle, ext.f3T, ext.f1T, darkToggle, espToggle, targetEspToggle, hbToggle, avatarToggle, skelToggle, gfxToggle, xToggle }) do
+	for _, t in ipairs({ comboToggle, flyToggle, noclipToggle, airToggle, infJumpToggle, speedToggle, attachToggle, spectateToggle, freecamToggle, ext.f3T, ext.f1T, darkToggle, espToggle, targetEspToggle, hbToggle, avatarToggle, skelToggle, gfxToggle, xToggle }) do
 		if t and t.on then pcall(t.set, false) end
 	end
 	tintTarget = 1
