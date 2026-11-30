@@ -182,7 +182,7 @@ local title = Instance.new("TextLabel")
 title.Size = UDim2.fromOffset(132, 40)
 title.Position = UDim2.fromOffset(12, 0)
 title.BackgroundTransparency = 1
-title.Text = "ZEFERA HUB v4.2D"
+title.Text = "ZEFERA HUB v4.4A"
 title.Font = Enum.Font.GothamBlack
 title.TextSize = 14
 title.TextColor3 = Color3.new(1, 1, 1)
@@ -306,7 +306,7 @@ tabPad.PaddingRight = UDim.new(0, 2)
 
 local pageHolder = Instance.new("Frame")
 pageHolder.Position = UDim2.fromOffset(0, TAB_Y + 34)
-pageHolder.Size = UDim2.new(1, 0, 1, -(TAB_Y + 34))
+pageHolder.Size = UDim2.new(1, 0, 1, -(TAB_Y + 68))
 pageHolder.BackgroundTransparency = 1
 pageHolder.ClipsDescendants = true
 pageHolder.Parent = main
@@ -2698,6 +2698,206 @@ RunService.RenderStepped:Connect(function()
 		end
 	end
 end)
+
+----------------------------------------------------------------
+-- Bar Bawah & Panel Catatan Terpisah
+----------------------------------------------------------------
+do
+	local NOTE_DIR = "ZeFera"
+	local NOTE_PATH = NOTE_DIR .. "/notes.txt"
+	local noteOpen = false
+
+	local footer = Instance.new("Frame")
+	footer.Size = UDim2.new(1, 0, 0, 34)
+	footer.Position = UDim2.new(0, 0, 1, -34)
+	footer.BackgroundColor3 = Color3.fromRGB(18, 18, 26)
+	footer.BorderSizePixel = 0
+	footer.Parent = main
+	registerPanel(footer)
+
+	local footLine = Instance.new("Frame")
+	footLine.Size = UDim2.new(1, -20, 0, 1)
+	footLine.Position = UDim2.fromOffset(10, 0)
+	footLine.BackgroundColor3 = Color3.fromRGB(45, 45, 62)
+	footLine.BorderSizePixel = 0
+	footLine.Parent = footer
+
+	local chatNoteBtn = Instance.new("TextButton")
+	chatNoteBtn.Size = UDim2.new(1, -20, 0, 24)
+	chatNoteBtn.Position = UDim2.fromOffset(10, 5)
+	chatNoteBtn.BackgroundColor3 = Color3.fromRGB(28, 30, 44)
+	chatNoteBtn.Text = "💬  KOLOM CATATAN"
+	chatNoteBtn.Font = Enum.Font.GothamBold
+	chatNoteBtn.TextSize = 11
+	chatNoteBtn.TextColor3 = Color3.fromRGB(210, 225, 255)
+	chatNoteBtn.Parent = footer
+	corner(chatNoteBtn, 8)
+	addStroke(chatNoteBtn, 1.3, 0.4)
+	registerPanel(chatNoteBtn)
+
+	local NOTE_W, NOTE_H = 270, 210
+	local noteFrame = Instance.new("Frame")
+	noteFrame.Size = UDim2.fromOffset(NOTE_W, 0)
+	noteFrame.Position = UDim2.new(0.5, -135, 0.25, 0)
+	noteFrame.BackgroundColor3 = Color3.fromRGB(14, 14, 20)
+	noteFrame.BorderSizePixel = 0
+	noteFrame.ClipsDescendants = true
+	noteFrame.Visible = false
+	noteFrame.Parent = gui
+	corner(noteFrame, 14)
+	addStroke(noteFrame, 2.5, 0.7)
+	registerPanel(noteFrame)
+
+	local noteHeader = Instance.new("Frame")
+	noteHeader.Size = UDim2.new(1, 0, 0, 36)
+	noteHeader.BackgroundTransparency = 1
+	noteHeader.Active = true
+	noteHeader.Parent = noteFrame
+
+	local noteTitle = Instance.new("TextLabel")
+	noteTitle.Size = UDim2.new(1, -130, 1, 0)
+	noteTitle.Position = UDim2.fromOffset(12, 0)
+	noteTitle.BackgroundTransparency = 1
+	noteTitle.Text = "CATATAN"
+	noteTitle.Font = Enum.Font.GothamBlack
+	noteTitle.TextSize = 14
+	noteTitle.TextColor3 = Color3.new(1, 1, 1)
+	noteTitle.TextXAlignment = Enum.TextXAlignment.Left
+	noteTitle.Parent = noteHeader
+
+	local copyNoteBtn = Instance.new("TextButton")
+	copyNoteBtn.Size = UDim2.fromOffset(44, 24)
+	copyNoteBtn.Position = UDim2.new(1, -124, 0, 6)
+	copyNoteBtn.BackgroundColor3 = Color3.fromRGB(40, 70, 140)
+	copyNoteBtn.Text = "SALIN"
+	copyNoteBtn.Font = Enum.Font.GothamBold
+	copyNoteBtn.TextSize = 10
+	copyNoteBtn.TextColor3 = Color3.new(1, 1, 1)
+	copyNoteBtn.Parent = noteHeader
+	corner(copyNoteBtn, 7)
+
+	local clearNoteBtn = Instance.new("TextButton")
+	clearNoteBtn.Size = UDim2.fromOffset(36, 24)
+	clearNoteBtn.Position = UDim2.new(1, -76, 0, 6)
+	clearNoteBtn.BackgroundColor3 = Color3.fromRGB(120, 30, 45)
+	clearNoteBtn.Text = "DEL"
+	clearNoteBtn.Font = Enum.Font.GothamBold
+	clearNoteBtn.TextSize = 10
+	clearNoteBtn.TextColor3 = Color3.new(1, 1, 1)
+	clearNoteBtn.Parent = noteHeader
+	corner(clearNoteBtn, 7)
+
+	local noteClose = Instance.new("TextButton")
+	noteClose.Size = UDim2.fromOffset(26, 24)
+	noteClose.Position = UDim2.new(1, -36, 0, 6)
+	noteClose.BackgroundColor3 = Color3.fromRGB(30, 30, 42)
+	noteClose.Text = "X"
+	noteClose.Font = Enum.Font.GothamBold
+	noteClose.TextSize = 13
+	noteClose.TextColor3 = Color3.new(1, 1, 1)
+	noteClose.Parent = noteHeader
+	corner(noteClose, 7)
+
+	local noteScroll = Instance.new("ScrollingFrame")
+	noteScroll.Size = UDim2.new(1, -20, 1, -46)
+	noteScroll.Position = UDim2.fromOffset(10, 38)
+	noteScroll.BackgroundColor3 = Color3.fromRGB(22, 22, 32)
+	noteScroll.BorderSizePixel = 0
+	noteScroll.ScrollBarThickness = 4
+	noteScroll.CanvasSize = UDim2.new()
+	noteScroll.AutomaticCanvasSize = Enum.AutomaticSize.Y
+	noteScroll.Parent = noteFrame
+	corner(noteScroll, 10)
+	addStroke(noteScroll, 1.2, 0.2)
+	registerPanel(noteScroll)
+	table.insert(scrolls, noteScroll)
+
+	local noteBox = Instance.new("TextBox")
+	noteBox.Size = UDim2.new(1, -14, 1, -10)
+	noteBox.Position = UDim2.fromOffset(7, 5)
+	noteBox.AutomaticSize = Enum.AutomaticSize.Y
+	noteBox.BackgroundTransparency = 1
+	noteBox.Font = Enum.Font.GothamMedium
+	noteBox.TextSize = 12
+	noteBox.TextColor3 = Color3.new(1, 1, 1)
+	noteBox.PlaceholderText = "Tulis catatan di sini..."
+	noteBox.PlaceholderColor3 = Color3.fromRGB(130, 130, 150)
+	noteBox.TextXAlignment = Enum.TextXAlignment.Left
+	noteBox.TextYAlignment = Enum.TextYAlignment.Top
+	noteBox.MultiLine = true
+	noteBox.TextWrapped = true
+	noteBox.ClearTextOnFocus = false
+	noteBox.Text = ""
+	noteBox.Parent = noteScroll
+
+	if readfile and isfile and isfile(NOTE_PATH) then
+		pcall(function() noteBox.Text = readfile(NOTE_PATH) end)
+	end
+
+	noteBox.FocusLost:Connect(function()
+		if writefile then
+			pcall(function()
+				if makefolder and not (isfolder and isfolder(NOTE_DIR)) then makefolder(NOTE_DIR) end
+				writefile(NOTE_PATH, noteBox.Text)
+			end)
+		end
+	end)
+
+	copyNoteBtn.MouseButton1Click:Connect(function()
+		local copyFn = setclipboard or toclipboard
+		if copyFn then
+			pcall(copyFn, noteBox.Text)
+			toast("Catatan disalin!")
+		else
+			toast("Executor tidak mendukung salin")
+		end
+	end)
+
+	clearNoteBtn.MouseButton1Click:Connect(function()
+		noteBox.Text = ""
+		if writefile then
+			pcall(function() writefile(NOTE_PATH, "") end)
+		end
+		toast("Catatan dikosongkan")
+	end)
+
+	local function toggleNote()
+		noteOpen = not noteOpen
+		chatNoteBtn.BackgroundColor3 = noteOpen and Color3.fromRGB(50, 90, 170) or Color3.fromRGB(28, 30, 44)
+		if noteOpen then
+			noteFrame.Visible = true
+			noteFrame.Size = UDim2.fromOffset(NOTE_W, 0)
+			TweenService:Create(noteFrame, TweenInfo.new(0.35, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Size = UDim2.fromOffset(NOTE_W, NOTE_H) }):Play()
+		else
+			local t = TweenService:Create(noteFrame, TweenInfo.new(0.25, Enum.EasingStyle.Quad, Enum.EasingDirection.In), { Size = UDim2.fromOffset(NOTE_W, 0) })
+			t.Completed:Connect(function()
+				if not noteOpen then noteFrame.Visible = false end
+			end)
+			t:Play()
+		end
+	end
+
+	chatNoteBtn.MouseButton1Click:Connect(toggleNote)
+	noteClose.MouseButton1Click:Connect(function() if noteOpen then toggleNote() end end)
+
+	local dragging, dragStart, startPos
+	noteHeader.InputBegan:Connect(function(i)
+		if i.UserInputType == Enum.UserInputType.MouseButton1 or i.UserInputType == Enum.UserInputType.Touch then
+			dragging, dragStart, startPos = true, i.Position, noteFrame.Position
+		end
+	end)
+	UIS.InputChanged:Connect(function(i)
+		if dragging and (i.UserInputType == Enum.UserInputType.MouseMovement or i.UserInputType == Enum.UserInputType.Touch) then
+			local d = i.Position - dragStart
+			noteFrame.Position = UDim2.new(startPos.X.Scale, startPos.X.Offset + d.X, startPos.Y.Scale, startPos.Y.Offset + d.Y)
+		end
+	end)
+	UIS.InputEnded:Connect(function(i)
+		if i.UserInputType == Enum.UserInputType.MouseButton1 or i.UserInputType == Enum.UserInputType.Touch then
+			dragging = false
+		end
+	end)
+end
 
 ----------------------------------------------------------------
 -- Panel Config (simpan / muat manual, 3 slot + AUTO)
