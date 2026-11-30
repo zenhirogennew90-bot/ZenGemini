@@ -53,7 +53,7 @@ local flying, noclip, airwalk, speedUp, unliJump = false, false, false, false, f
 local flyLockOn, flyLockCF = false, nil
 local espOn, hbOn, hbHide = false, false, false
 local hbSize, hbTrans = 12, 0.7
-local hbRgb, tintOn, tintStrength = false, true, 45
+local hbRgb, tintOn, tintStrength = false, false, 45
 local tpDepth = 8
 local attachOn, attachToggle, tpTarget = false, nil, nil
 local spectateOn, spectateToggle = false, nil
@@ -181,7 +181,7 @@ local title = Instance.new("TextLabel")
 title.Size = UDim2.fromOffset(132, 40)
 title.Position = UDim2.fromOffset(12, 0)
 title.BackgroundTransparency = 1
-title.Text = "ZEFERA HUB v4.4E"
+title.Text = "ZEFERA HUB v4.4F"
 title.Font = Enum.Font.GothamBlack
 title.TextSize = 14
 title.TextColor3 = Color3.new(1, 1, 1)
@@ -1002,22 +1002,6 @@ end)
 
 addHeader(tA, "TP PEMAIN")
 addButton(tA, "TP Sayang Nyawa", tpRandom)
-attachToggle = addToggle(tA, "Attach Bawah Tanah", function(on)
-	attachOn = on
-	if on then
-		local current = tpTarget or livePlayers(Players:GetPlayers())[1]
-		if not current then
-			toast("Target tidak ditemukan")
-			attachToggle.set(false)
-			return
-		end
-		toast("Menempel di bawah " .. current.DisplayName)
-	else
-		if hum then hum.PlatformStand = false end
-	end
-end)
-addSlider(tA, tA, "Kedalaman Tanah", 1, 100, tpDepth, function(v) tpDepth = v end, " st", 500)
-
 spectateToggle = addToggle(tA, "Spectate Target", function(on)
 	spectateOn = on
 	if on then
@@ -1029,11 +1013,27 @@ spectateToggle = addToggle(tA, "Spectate Target", function(on)
 		toast("Mengintip " .. tpTarget.DisplayName)
 	else
 		local _, _, hum = getChar()
-		local _, _, hum = getChar()
-	if hum then camera.CameraSubject = hum end
-	camera.CameraType = Enum.CameraType.Custom
+		if hum then camera.CameraSubject = hum end
+		camera.CameraType = Enum.CameraType.Custom
 	end
 end)
+
+attachToggle = addToggle(tA, "Attach Bawah Tanah", function(on)
+	attachOn = on
+	if on then
+		local current = tpTarget or livePlayers(Players:GetPlayers())[1]
+		if not current then
+			toast("Target tidak ditemukan")
+			attachToggle.set(false)
+			return
+		end
+		toast("Menempel di bawah " .. current.DisplayName)
+	else
+		local _, _, hum = getChar()
+		if hum then hum.PlatformStand = false end
+	end
+end)
+addSlider(tA, tA, "Kedalaman Tanah", 1, 100, tpDepth, function(v) tpDepth = v end, " st", 500)
 
 RunService.Heartbeat:Connect(function()
 	if not spectateOn then return end
@@ -1868,11 +1868,15 @@ local function restoreAllHb()
 	for part, s in pairs(hbSaved) do restoreHb(part, s) end
 end
 
-local hbToggle = addToggle(vA, "Hitbox Bulat", function(on)
+addHeader(vB, "HITBOX")
+local hbToggle = addToggle(vB, "Hitbox Bulat", function(on)
 	hbOn = on
 	if not on then restoreAllHb() end
 end)
-addToggle(vA, "Sembunyikan Hitbox", function(on) hbHide = on end)
+addToggle(vB, "Sembunyikan Hitbox", function(on) hbHide = on end)
+
+addHeader(vB, "ZONA & UKURAN")
+local tintToggle = addToggle(vB, "Zona Hitbox", function(on) tintOn = on end)
 addHeader(vB, "ZONA & UKURAN")
 local tintToggle = addToggle(vB, "Zona Hitbox", function(on) tintOn = on end)
 tintToggle.set(true)
@@ -2509,6 +2513,60 @@ do
 		refreshHighlights()
 		toast("Layout, ukuran & tombol map direset")
 	end)
+end
+do
+	local HttpService = game:GetService("HttpService")
+	local AE_STATE = "ZeFera/autoexec.json"
+	local SCRIPT_SRC = 'loadstring(game:HttpGet("https://raw.githubusercontent.com/zenhirogennew90-bot/ZenGemini/main/zenxx.lua"))()'
+	local qot = queue_on_teleport or (syn and syn.queue_on_teleport) or queueonteleport
+	local aeOn = false
+	local queued = false
+
+	local function queueScript()
+		if queued or type(qot) ~= "function" then return end
+		queued = true
+		pcall(qot, SCRIPT_SRC)
+	end
+
+	local function syncAutoExecFile(on)
+		if not writefile then return end
+		pcall(function()
+			if makefolder and not (isfolder and isfolder("ZeFera")) then makefolder("ZeFera") end
+			writefile(AE_STATE, HttpService:JSONEncode({ enabled = on }))
+			if isfolder and isfolder("autoexec") then
+				if on then
+					writefile("autoexec/ZeFeraHub.lua", SCRIPT_SRC)
+				elseif isfile and isfile("autoexec/ZeFeraHub.lua") and delfile then
+					delfile("autoexec/ZeFeraHub.lua")
+				end
+			end
+		end)
+	end
+
+	addHeader(sB, "OTOMATIS")
+	local aeToggle = addToggle(sB, "Auto Execute", function(on)
+		aeOn = on
+		syncAutoExecFile(on)
+		if on then
+			queueScript()
+			toast("Auto Execute: AKTIF")
+		else
+			toast("Auto Execute: MATI")
+		end
+	end)
+
+	track(player.OnTeleport:Connect(function()
+		if aeOn then queueScript() end
+	end))
+
+	if readfile and isfile and isfile(AE_STATE) then
+		local ok, data = pcall(function() return HttpService:JSONDecode(readfile(AE_STATE)) end)
+		if ok and type(data) == "table" and data.enabled == true then
+			task.defer(function()
+				if not aeToggle.on then aeToggle.set(true) end
+			end)
+		end
+	end
 end
 
 do
