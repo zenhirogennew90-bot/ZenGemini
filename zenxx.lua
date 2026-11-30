@@ -1634,17 +1634,6 @@ do
 	end, "", 500)
 end
 
-	track(RunService.Heartbeat:Connect(function()
-		if ext.f3 then
-			player.CameraMinZoomDistance = math.max(player.CameraMinZoomDistance, 5)
-			player.CameraMaxZoomDistance = ext.zoom
-		elseif ext.f1 then
-			player.CameraMinZoomDistance = 0.5
-			player.CameraMaxZoomDistance = 0.5
-		end
-	end))
-end
-
 do
 	local realRS = game:GetService("RunService")
 	local camNoclipOn = false
