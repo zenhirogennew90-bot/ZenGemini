@@ -3225,7 +3225,7 @@ do
 	footLine.BackgroundColor3 = Color3.fromRGB(45, 45, 62)
 	footLine.BorderSizePixel = 0
 	footLine.Parent = footer
-
+	local chatNoteBtn = Instance.new("TextButton")
 	chatNoteBtn.Size = UDim2.fromOffset(92, 24)
 	chatNoteBtn.Position = UDim2.fromOffset(10, 5)
 	chatNoteBtn.BackgroundColor3 = Color3.fromRGB(28, 30, 44)
