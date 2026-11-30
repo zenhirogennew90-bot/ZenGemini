@@ -996,6 +996,38 @@ do
 	ext.avT = addToggle(gB, "Anti-Void", function(on)
 		ext.antiVoid = on
 	end)
+	
+		local lastBlast = 0
+	local forceClasses = {
+		BodyVelocity = true, BodyForce = true, BodyThrust = true,
+		BodyAngularVelocity = true, LinearVelocity = true, VectorForce = true,
+	}
+
+	local function neutralizeBlast(inst)
+		if not ext.antiBlast then return end
+		if inst:IsA("Explosion") then
+			lastBlast = tick()
+			pcall(function()
+				inst.BlastPressure = 0
+				inst.BlastRadius = 0
+			end)
+		end
+	end
+
+	workspace.DescendantAdded:Connect(neutralizeBlast)
+
+	ext.blastT = addToggle(gB, "Bypass Ledakan", function(on)
+		ext.antiBlast = on
+		local _, _, hum = getChar()
+		if hum then
+			pcall(function()
+				hum:SetStateEnabled(Enum.HumanoidStateType.Ragdoll, not on)
+				hum:SetStateEnabled(Enum.HumanoidStateType.FallingDown, not on)
+				if on then hum.PlatformStand = false end
+			end)
+		end
+		toast(on and "Bypass Ledakan: AKTIF" or "Bypass Ledakan: MATI")
+	end)
 
 	RunService.Stepped:Connect(function()
 		if ext.antiFling then
@@ -1028,6 +1060,29 @@ do
 					root.AssemblyAngularVelocity = Vector3.zero
 					root.CFrame = lastSafeCF + Vector3.new(0, 4, 0)
 					toast("Anti-Void: Dikembalikan ke posisi aman")
+				end
+			end
+		end
+		
+		if ext.antiBlast then
+			local char, root, hum = getChar()
+			if char and root and hum and hum.Health > 0 then
+				if not attachOn then hum.PlatformStand = false end
+				local st = hum:GetState()
+				if st == Enum.HumanoidStateType.Ragdoll or st == Enum.HumanoidStateType.FallingDown then
+					hum:ChangeState(Enum.HumanoidStateType.GettingUp)
+				end
+				for _, d in ipairs(char:GetDescendants()) do
+					if forceClasses[d.ClassName] and not string.find(d.Name, "^ZF_") then
+						pcall(function() d:Destroy() end)
+					elseif d:IsA("Motor6D") and not d.Enabled then
+						d.Enabled = true
+					end
+				end
+				if not flying and (tick() - lastBlast < 0.6 or root.AssemblyLinearVelocity.Magnitude > (walkSpeed + 45)) then
+					local v = root.AssemblyLinearVelocity
+					root.AssemblyLinearVelocity = Vector3.new(0, math.min(v.Y, 20), 0)
+					root.AssemblyAngularVelocity = Vector3.zero
 				end
 			end
 		end
@@ -2619,6 +2674,56 @@ do
 end
 end
 
+do
+	local cleanOn = false
+	local debrisNames = { debris = true, shell = true, casing = true, shard = true, rubble = true, crater = true }
+
+	local function runCacheClean()
+		task.spawn(function()
+			local n = 0
+			for _, d in ipairs(workspace:GetDescendants()) do
+				if not cleanOn then return end
+				pcall(function()
+					if d:IsA("Explosion") then
+						d:Destroy()
+					elseif d:IsA("Sound") and not d.IsPlaying and not d.Looped and not d:FindFirstAncestorOfClass("Player") then
+						d:Destroy()
+					elseif (d:IsA("ParticleEmitter") or d:IsA("Trail") or d:IsA("Beam") or d:IsA("Smoke") or d:IsA("Fire") or d:IsA("Sparkles")) and not d.Enabled then
+						d:Destroy()
+					elseif d:IsA("BasePart") and not d.Anchored and not d:IsA("Terrain") and d.Name ~= "AirwalkPlatform" then
+						if not d.Parent:FindFirstChildOfClass("Humanoid") and (d.Position.Y < -300 or debrisNames[string.lower(d.Name)]) then
+							d:Destroy()
+						end
+					end
+				end)
+				n += 1
+				if n % 250 == 0 then task.wait() end
+			end
+			pcall(function() collectgarbage("collect") end)
+		end)
+	end
+
+	ext.cleanT = addToggle(oB, "Auto Clean Cache Map", function(on)
+		cleanOn = on
+		if on then
+			runCacheClean()
+			toast("Auto Clean Cache: AKTIF (tiap 15 dtk)")
+		else
+			toast("Auto Clean Cache: MATI")
+		end
+	end)
+
+	local cleanAcc = 0
+	RunService.Heartbeat:Connect(function(dt)
+		if not cleanOn then return end
+		cleanAcc += dt
+		if cleanAcc >= 15 then
+			cleanAcc = 0
+			runCacheClean()
+		end
+	end)
+end
+
 ----------------------------------------------------------------
 -- TAB 6: POPUP
 ----------------------------------------------------------------
@@ -3739,7 +3844,7 @@ track(player.CharacterAdded:Connect(function()
 end))
 
 unloadHub = function()
-	for _, t in ipairs({ comboToggle, flyToggle, noclipToggle, ext.swimT, ext.afT, ext.avT, airToggle, infJumpToggle, speedToggle, attachToggle, spectateToggle, ext.followT, ext.orbitT, ext.aimT, freecamToggle, ext.f3T, ext.f1T, darkToggle, ext.timeT, espToggle, targetEspToggle, ext.tracerT, ext.tracerOnlyT, hbToggle, avatarToggle, skelToggle, gfxToggle, xToggle }) do
+	for _, t in ipairs({ comboToggle, flyToggle, noclipToggle, ext.swimT, ext.afT, ext.avT, ext.blastT, airToggle, infJumpToggle, speedToggle, attachToggle, spectateToggle, ext.followT, ext.orbitT, ext.aimT, freecamToggle, ext.f3T, ext.f1T, darkToggle, ext.timeT, espToggle, targetEspToggle, ext.tracerT, ext.tracerOnlyT, hbToggle, avatarToggle, skelToggle, gfxToggle, xToggle, ext.cleanT }) do
 	if t and t.on then pcall(t.set, false) end
 	end
 	tintTarget = 1
