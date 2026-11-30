@@ -202,7 +202,7 @@ local title = Instance.new("TextLabel")
 title.Size = UDim2.fromOffset(132, 40)
 title.Position = UDim2.fromOffset(12, 0)
 title.BackgroundTransparency = 1
-title.Text = "ZEFERA HUB v4.2"
+title.Text = "ZEFERA HUB v4.2 Beta"
 title.Font = Enum.Font.GothamBlack
 title.TextSize = 14
 title.TextColor3 = Color3.new(1, 1, 1)
@@ -706,23 +706,13 @@ flyToggle = addToggle(gA, "Fly", function(on)
 		if not (root and hum) then flying = false return end
 		flying = true
 		hum.PlatformStand = true
-		bv = Instance.new("BodyVelocity")
-		bv.MaxForce = Vector3.new(math.huge, math.huge, math.huge)
-		bv.Velocity = Vector3.zero
-		bv.Parent = root
-		bg = Instance.new("BodyGyro")
-		bg.MaxTorque = Vector3.new(math.huge, math.huge, math.huge)
-		bg.P = 9e4
-		bg.CFrame = root.CFrame
-		flyLockCF = nil
-		bg.Parent = root
+		-- Hapus BodyVelocity dan BodyGyro, kita pakai CFrame murni
 	else
 		flying = false
-		if bv then bv:Destroy() bv = nil end
-		if bg then bg:Destroy() bg = nil end
 		if hum then hum.PlatformStand = false end
 	end
 end)
+
 
 addToggle(gA, "Fly Bebas Lihat", function(on) flyLockOn = on end)
 local noclipToggle = addToggle(gA, "Noclip", function(on) noclip = on end)
@@ -772,13 +762,27 @@ RunService.Stepped:Connect(function()
 	if not noclip then return end
 	local char = player.Character
 	if not char then return end
+	local root = char:FindFirstChild("HumanoidRootPart")
 	local hum = char:FindFirstChildOfClass("Humanoid")
+	
 	if hum then hum:ChangeState(11) end
 	for _, p in ipairs(char:GetDescendants()) do
 		if p:IsA("BasePart") then
 			if p.CanCollide then p.CanCollide = false end
-			-- Tambahan: Paksa ubah grup kolisi agar tidak bisa menyentuh apapun
 			pcall(function() p.CollisionGroup = "NoclipGroup" end)
+		end
+	end
+	
+	-- CFrame bypass jika tertahan (didorong sedikit searah pandangan kamera)
+	if root and hum and hum.MoveDirection.Magnitude > 0 then
+		local cf = camera.CFrame
+		local fl = Vector3.new(cf.LookVector.X, 0, cf.LookVector.Z)
+		local fr = Vector3.new(cf.RightVector.X, 0, cf.RightVector.Z)
+		fl = fl.Magnitude > 0 and fl.Unit or Vector3.zero
+		fr = fr.Magnitude > 0 and fr.Unit or Vector3.zero
+		local dir = fl * hum.MoveDirection:Dot(fl) + fr * hum.MoveDirection:Dot(fr)
+		if dir.Magnitude > 0 then
+		   root.CFrame = root.CFrame + (dir.Unit * (walkSpeed * 0.015))
 		end
 	end
 end)
@@ -1425,33 +1429,42 @@ do
 	end)
 end
 
-RunService.RenderStepped:Connect(function()
-	if not next(skelObjs) then return end
-	local hue = Color3.fromHSV((tick() * 0.25) % 1, 1, 1)
-	for _, sk in pairs(skelObjs) do
-		local hum = sk.char and sk.char:FindFirstChildOfClass("Humanoid")
-		local alive = hum ~= nil and hum.Health > 0
-		for _, b in ipairs(sk.bones) do
-			local pa, pb = b.a, b.b
-			if alive and pa.Parent and pb.Parent then
-				local pA = b.oa
-				local pB = pa.CFrame:PointToObjectSpace(pb.CFrame:PointToWorldSpace(b.ob))
-				local rel = pB - pA
-				local len = rel.Magnitude
-				if len > 0.05 and len < 6 then
-					local upv = (math.abs(rel.Y / len) > 0.98) and Vector3.xAxis or Vector3.yAxis
-					b.box.Visible = true
-					b.box.Size = Vector3.new(0.14, 0.14, len)
-					b.box.CFrame = CFrame.lookAt(pA + rel / 2, pB, upv)
-					b.box.Color3 = hue
+RunService.RenderStepped:Connect(function(dt)
+	if not flying then return end
+	local _, root, hum = getChar()
+	if not (root and hum) then return end
 
-				else
-					b.box.Visible = false
-				end
-			else
-				b.box.Visible = false
-			end
-		end
+	hum:ChangeState(11)
+	hum.PlatformStand = true
+	-- Paksa Velocity nol agar tidak dideteksi jatuh/terbang oleh server
+	root.AssemblyLinearVelocity = Vector3.zero 
+	root.AssemblyAngularVelocity = Vector3.zero
+
+	local cf = camera.CFrame
+	local md = hum.MoveDirection
+	if md.Magnitude <= 0.15 then md = Vector3.zero end
+
+	local fl = Vector3.new(cf.LookVector.X, 0, cf.LookVector.Z)
+	local fr = Vector3.new(cf.RightVector.X, 0, cf.RightVector.Z)
+	fl = fl.Magnitude > 0 and fl.Unit or Vector3.zero
+	fr = fr.Magnitude > 0 and fr.Unit or Vector3.zero
+
+	local dir = cf.LookVector * md:Dot(fl) + cf.RightVector * md:Dot(fr)
+	if up then dir += Vector3.yAxis end
+	if down then dir -= Vector3.yAxis end
+
+	-- Pindahkan CFrame karakter secara manual sesuai flySpeed
+	if dir.Magnitude > 0.01 then
+		root.CFrame = root.CFrame + (dir.Unit * (flySpeed * dt))
+	end
+
+	-- Putar karakter mengikuti arah pandangan (atau biarkan jika flyLockOn)
+	if flyLockOn then
+		flyLockCF = flyLockCF or root.CFrame.Rotation
+		root.CFrame = CFrame.new(root.Position) * flyLockCF
+	else
+		flyLockCF = nil
+		root.CFrame = CFrame.new(root.Position) * cf.Rotation
 	end
 end)
 
