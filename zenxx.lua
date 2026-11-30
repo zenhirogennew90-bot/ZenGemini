@@ -1153,6 +1153,8 @@ do
 				end
 			end
 		end
+	end)
+end
 
 do
 	local uis = game:GetService("UserInputService")
