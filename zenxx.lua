@@ -182,7 +182,7 @@ local title = Instance.new("TextLabel")
 title.Size = UDim2.fromOffset(132, 40)
 title.Position = UDim2.fromOffset(12, 0)
 title.BackgroundTransparency = 1
-title.Text = "ZEFERA HUB v4.2C"
+title.Text = "ZEFERA HUB v4.2D"
 title.Font = Enum.Font.GothamBlack
 title.TextSize = 14
 title.TextColor3 = Color3.new(1, 1, 1)
@@ -678,46 +678,6 @@ registerPanel(openBtn)
 -- TAB 1: GERAK
 ----------------------------------------------------------------
 addHeader(gA, "GERAK")
-
-local flyToggle
-flyToggle = addToggle(gA, "Fly", function(on)
-	local _, root, hum = getChar()
-	if on then
-		if not (root and hum) then flying = false return end
-		flying = true
-		flyLockCF = root.CFrame.Rotation
-		hum.PlatformStand = true
-		root.AssemblyLinearVelocity = Vector3.zero
-		root.AssemblyAngularVelocity = Vector3.zero
-	else
-		flying = false
-		flyLockCF = nil
-		if hum then
-			hum.PlatformStand = false
-			hum.AutoRotate = true
-		end
-	end
-end)
-
-addToggle(gA, "Fly Bebas Lihat", function(on)
-	flyLockOn = on
-	local _, root, hum = getChar()
-	if on then
-		flyLockCF = root and root.CFrame.Rotation or nil
-		if hum then hum.AutoRotate = false end
-	else
-		flyLockCF = nil
-		if hum then hum.AutoRotate = true end
-	end
-end)
-
-ext.nc2T = addToggle(gA, "No Clip v2 Lantai", function(on)
-	ext.nc2 = on
-	if not on then
-		restoreNc2()
-	end
-end)
-
 do
 	RunService.Stepped:Connect(function()
 		if not ext.nc2 then return end
