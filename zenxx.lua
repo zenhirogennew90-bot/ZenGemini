@@ -202,7 +202,7 @@ local title = Instance.new("TextLabel")
 title.Size = UDim2.fromOffset(132, 40)
 title.Position = UDim2.fromOffset(12, 0)
 title.BackgroundTransparency = 1
-title.Text = "ZEFERA HUB v4.2 Beta"
+title.Text = "ZEFERA HUB v4.2 A"
 title.Font = Enum.Font.GothamBlack
 title.TextSize = 14
 title.TextColor3 = Color3.new(1, 1, 1)
@@ -782,7 +782,7 @@ RunService.Stepped:Connect(function()
 		fr = fr.Magnitude > 0 and fr.Unit or Vector3.zero
 		local dir = fl * hum.MoveDirection:Dot(fl) + fr * hum.MoveDirection:Dot(fr)
 		if dir.Magnitude > 0 then
-		   root.CFrame = root.CFrame + (dir.Unit * (walkSpeed * 0.015))
+		   root.CFrame = root.CFrame + (dir.Unit * (hum.WalkSpeed * 0.015))
 		end
 	end
 end)
