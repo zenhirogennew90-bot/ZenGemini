@@ -2141,8 +2141,6 @@ addToggle(vB, "Sembunyikan Hitbox", function(on) hbHide = on end)
 
 addHeader(vB, "ZONA & UKURAN")
 local tintToggle = addToggle(vB, "Zona Hitbox", function(on) tintOn = on end)
-addHeader(vB, "ZONA & UKURAN")
-local tintToggle = addToggle(vB, "Zona Hitbox", function(on) tintOn = on end)
 tintToggle.set(true)
 addSlider(vB, vB, "Kekuatan Zona", 10, 90, tintStrength, function(v) tintStrength = v end, "%")
 addSlider(vB, vB, "Besar Hitbox", 2, 350, hbSize, function(v) hbSize = v end, " st")
@@ -2413,10 +2411,9 @@ do
 		end)
 	end
 
-	gfxToggle = addToggle(oB, "Optimasi Aman", function(on)
+		gfxToggle = addToggle(oB, "Hapus Efek & Bayangan", function(on)
 		if on then gfxApply() else gfxRevert() end
 	end)
-	addNote(oB, "Hapus efek, partikel, kabut & bayangan agar FPS naik. Tekstur dan material map TIDAK diubah.")
 end
 
 do
@@ -2426,13 +2423,25 @@ do
 	local xConns = {}
 
 	local function xStrip(inst)
-		if inst:IsA("BasePart") and not inst:IsA("Terrain") and inst.Name ~= "HumanoidRootPart"
-			and inst.Name ~= "AirwalkPlatform"
-			and not (inst.Parent and inst.Parent:FindFirstChildOfClass("Humanoid")) then
-			if inst.Material ~= Enum.Material.SmoothPlastic and not xSaved[inst] then
-				xSaved[inst] = inst.Material
-				inst.Material = Enum.Material.SmoothPlastic
+		if inst.Name == "AirwalkPlatform" then return end
+		if inst.Parent and inst.Parent:FindFirstChildOfClass("Humanoid") then return end
+
+		if inst:IsA("BasePart") and not inst:IsA("Terrain") then
+			if not xSaved[inst] then
+				xSaved[inst] = { mat = inst.Material, ref = inst.Reflectance }
 			end
+			inst.Material = Enum.Material.SmoothPlastic
+			inst.Reflectance = 0
+		elseif inst:IsA("Decal") or inst:IsA("Texture") then
+			if xSaved[inst] == nil then
+				xSaved[inst] = inst.Transparency
+			end
+			inst.Transparency = 1
+		elseif inst:IsA("PointLight") or inst:IsA("SpotLight") or inst:IsA("SurfaceLight") then
+			if xSaved[inst] == nil then
+				xSaved[inst] = inst.Enabled
+			end
+			inst.Enabled = false
 		end
 	end
 
@@ -2451,22 +2460,27 @@ do
 			xQuality = r.QualityLevel
 			r.QualityLevel = Enum.QualityLevel.Level01
 		end)
-		table.insert(xConns, workspace.DescendantAdded:Connect(function(d) pcall(xStrip, d) end))
+		if setfpscap then pcall(setfpscap, 999) end
+
+		table.insert(xConns, workspace.DescendantAdded:Connect(function(d)
+			if xOn then pcall(xStrip, d) end
+		end))
 		task.spawn(function()
 			local n = 0
 			for _, d in ipairs(workspace:GetDescendants()) do
 				if not xOn then return end
 				pcall(xStrip, d)
 				n += 1
-				if n % 300 == 0 then task.wait() end
+				if n % 350 == 0 then task.wait() end
 			end
 		end)
 	end
 
 	local function xRevert()
 		xOn = false
-		for _, c in ipairs(xConns) do c:Disconnect() end
-		xConns = {}
+		for _, c in ipairs(xConns) do pcall(function() c:Disconnect() end) end
+		table.clear(xConns)
+
 		local terrain = workspace:FindFirstChildOfClass("Terrain")
 		if terrain and xTerr then
 			for k, v in pairs(xTerr) do pcall(function() terrain[k] = v end) end
@@ -2476,22 +2490,33 @@ do
 			pcall(function() settings().Rendering.QualityLevel = xQuality end)
 			xQuality = nil
 		end
+		if setfpscap then pcall(setfpscap, 60) end
+
 		task.spawn(function()
 			local n = 0
-			for inst, mat in pairs(xSaved) do
-				pcall(function() inst.Material = mat end)
+			for inst, val in pairs(xSaved) do
+				if inst and inst.Parent then
+					pcall(function()
+						if inst:IsA("BasePart") then
+							inst.Material = val.mat
+							inst.Reflectance = val.ref
+						elseif inst:IsA("Decal") or inst:IsA("Texture") then
+							inst.Transparency = val
+						else
+							inst.Enabled = val
+						end
+					end)
+				end
 				xSaved[inst] = nil
 				n += 1
-				if n % 300 == 0 then task.wait() end
+				if n % 350 == 0 then task.wait() end
 			end
 		end)
 	end
 
-	xToggle = addToggle(oB, "Optimasi Ekstrem", function(on)
+	xToggle = addToggle(oB, "Map Polos & Grafik Low", function(on)
 		if on then xApply() else xRevert() end
 	end)
-	addNote(oB, "PERINGATAN: mengubah tampilan map (material jadi polos, rumput terrain off, kualitas terendah). Matikan untuk mengembalikan.")
-end
 end
 
 ----------------------------------------------------------------
@@ -2577,7 +2602,6 @@ do
 	addHeader(pA, "TOMBOL ON/OFF")
 	addPopup(pA, "Fly", "FLY", function() flyToggle.set(not flyToggle.on) end, flyToggle)
 	addPopup(pA, "Noclip", "NOCLIP", function() noclipToggle.set(not noclipToggle.on) end, noclipToggle)
-	addPopup(pA, "No Clip v2", "NC v2", function() ext.nc2T.set(not ext.nc2T.on) end, ext.nc2T)
 	addPopup(pA, "Airwalk", "AIR", function() airToggle.set(not airToggle.on) end, airToggle)
 	addPopup(pA, "Air Swim", "SWIM", function() ext.swimT.set(not ext.swimT.on) end, ext.swimT)
     addPopup(pA, "NoClip+Airwalk", "NC+A", function() comboToggle.set(not comboToggle.on) end, comboToggle)
