@@ -288,8 +288,8 @@ ext.searchItems = {}
 ext.isSearching = false
 
 local tabBar = Instance.new("ScrollingFrame")
-tabBar.Position = UDim2.fromOffset(140, TAB_Y)
-tabBar.Size = UDim2.new(1, -150, 0, 30)
+tabBar.Position = UDim2.fromOffset(10, TAB_Y)
+tabBar.Size = UDim2.new(1, -20, 0, 30)
 tabBar.BackgroundTransparency = 1
 tabBar.BorderSizePixel = 0
 tabBar.ScrollBarThickness = 0
@@ -341,15 +341,11 @@ local tabs, pages = {}, {}
 local currentTab = 0
 
 do
-	local searchWrap = Instance.new("Frame")
-	searchWrap.Position = UDim2.fromOffset(10, TAB_Y)
-	searchWrap.Size = UDim2.fromOffset(124, 30)
 	searchWrap.BackgroundColor3 = Color3.fromRGB(22, 22, 32)
-	searchWrap.Parent = main
-	corner(searchWrap, 9)
-	addStroke(searchWrap, 1.5, 0.1)
+	ext.searchWrap = searchWrap
+	corner(searchWrap, 8)
+	addStroke(searchWrap, 1.3, 0.1)
 	registerPanel(searchWrap)
-
 	local searchInput = Instance.new("TextBox")
 	searchInput.Position = UDim2.fromOffset(8, 0)
 	searchInput.Size = UDim2.new(1, -30, 1, 0)
@@ -3229,18 +3225,23 @@ do
 	footLine.BorderSizePixel = 0
 	footLine.Parent = footer
 
-	local chatNoteBtn = Instance.new("TextButton")
-	chatNoteBtn.Size = UDim2.new(1, -162, 0, 24)
+	chatNoteBtn.Size = UDim2.fromOffset(92, 24)
 	chatNoteBtn.Position = UDim2.fromOffset(10, 5)
 	chatNoteBtn.BackgroundColor3 = Color3.fromRGB(28, 30, 44)
-	chatNoteBtn.Text = "💬  CATATAN"
+	chatNoteBtn.Text = "💬 CATATAN"
 	chatNoteBtn.Font = Enum.Font.GothamBold
-	chatNoteBtn.TextSize = 11
+	chatNoteBtn.TextSize = 10.5
 	chatNoteBtn.TextColor3 = Color3.fromRGB(210, 225, 255)
 	chatNoteBtn.Parent = footer
 	corner(chatNoteBtn, 8)
 	addStroke(chatNoteBtn, 1.3, 0.4)
 	registerPanel(chatNoteBtn)
+
+	if ext.searchWrap then
+		ext.searchWrap.Position = UDim2.fromOffset(108, 5)
+		ext.searchWrap.Size = UDim2.new(1, -260, 0, 24)
+		ext.searchWrap.Parent = footer
+	end
 
 	local statPill = Instance.new("Frame")
 	statPill.Size = UDim2.fromOffset(136, 24)
