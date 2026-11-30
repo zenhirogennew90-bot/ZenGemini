@@ -1422,7 +1422,9 @@ local function buildSkeleton(plr)
 end
 
 local function skelWanted(plr)
-	return skelOn and plr ~= player and (not skelOnlyTarget or isTarget(plr))
+	if plr == player then return false end
+	if skelOnlyTarget then return isTarget(plr) end
+	return skelOn
 end
 
 do
@@ -1453,6 +1455,26 @@ do
 		end
 		for plr in pairs(skelObjs) do
 			if not plr.Parent then clearSkeleton(plr) end
+		end
+	end)
+
+	RunService.RenderStepped:Connect(function()
+		if not (skelOn or skelOnlyTarget) then return end
+		for plr, sk in pairs(skelObjs) do
+			local col = isTarget(plr) and Color3.fromRGB(255, 215, 60) or Color3.new(1, 1, 1)
+			for _, b in ipairs(sk.bones) do
+				if b.a and b.a.Parent and b.b and b.b.Parent then
+					local p1 = b.a.CFrame:PointToWorldSpace(b.oa)
+					local p2 = b.b.CFrame:PointToWorldSpace(b.ob)
+					local dist = (p1 - p2).Magnitude
+					if dist > 0.01 then
+						local mid = (p1 + p2) * 0.5
+						b.box.Color3 = col
+						b.box.Size = Vector3.new(0.1, 0.1, dist)
+						b.box.CFrame = b.a.CFrame:ToObjectSpace(CFrame.lookAt(mid, p2))
+					end
+				end
+			end
 		end
 	end)
 end
@@ -1594,9 +1616,15 @@ do
 	end)
 	skelToggle = addToggle(rB, "Skeleton ESP", function(on)
 		skelOn = on
-		if not on then clearAllSkeletons() end
+		if not on and not skelOnlyTarget then clearAllSkeletons() end
 	end)
-	addToggle(rB, "Skeleton Hanya Target", function(on) skelOnlyTarget = on end)
+	addToggle(rB, "Skeleton Hanya Target", function(on)
+		skelOnlyTarget = on
+		if on and #targets == 0 then
+			toast("Pilih target dulu di kolom kiri!")
+		end
+		if not on and not skelOn then clearAllSkeletons() end
+	end)
 	addNote(rB, "ESP Target menandai target pilihan (emas). Aktifkan Skeleton Hanya Target agar rangka hanya muncul pada target.")
 	refreshTargets()
 end
