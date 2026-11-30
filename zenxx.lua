@@ -1663,10 +1663,21 @@ do
 		end
 	end)
 
+		local skelCols = {
+		Color3.fromRGB(255, 255, 255), -- Putih
+		Color3.fromRGB(255, 55, 75),   -- Merah
+		Color3.fromRGB(60, 150, 255),  -- Biru
+		Color3.fromRGB(255, 220, 50),  -- Kuning
+	}
+
 	RunService.RenderStepped:Connect(function()
 		if not (skelOn or skelOnlyTarget) then return end
-		for plr, sk in pairs(skelObjs) do
-			local col = isTarget(plr) and Color3.fromRGB(255, 215, 60) or Color3.new(1, 1, 1)
+		local t = (tick() * 1.2) % #skelCols
+		local idx = math.floor(t) + 1
+		local nxt = (idx % #skelCols) + 1
+		local col = skelCols[idx]:Lerp(skelCols[nxt], t % 1)
+
+		for _, sk in pairs(skelObjs) do
 			for _, b in ipairs(sk.bones) do
 				if b.a and b.a.Parent and b.b and b.b.Parent then
 					local p1 = b.a.CFrame:PointToWorldSpace(b.oa)
