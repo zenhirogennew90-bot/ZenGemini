@@ -707,12 +707,12 @@ flyToggle = addToggle(gA, "Fly", function(on)
 		flying = true
 		hum.PlatformStand = true
 		bv = Instance.new("BodyVelocity")
-		bv.MaxForce = Vector3.new(1e5, 1e5, 1e5)
+		bv.MaxForce = Vector3.new(math.huge, math.huge, math.huge)
 		bv.Velocity = Vector3.zero
 		bv.Parent = root
 		bg = Instance.new("BodyGyro")
-		bg.MaxTorque = Vector3.new(1e5, 1e5, 1e5)
-		bg.P = 9e3
+		bg.MaxTorque = Vector3.new(math.huge, math.huge, math.huge)
+		bg.P = 9e4
 		bg.CFrame = root.CFrame
 		flyLockCF = nil
 		bg.Parent = root
@@ -769,10 +769,11 @@ do
 end
 
 RunService.Stepped:Connect(function()
-
 	if not noclip then return end
 	local char = player.Character
 	if not char then return end
+	local hum = char:FindFirstChildOfClass("Humanoid")
+	if hum then hum:ChangeState(11) end
 	for _, p in ipairs(char:GetDescendants()) do
 		if p:IsA("BasePart") and p.CanCollide then
 			p.CanCollide = false
@@ -1598,28 +1599,19 @@ end
 
 addHeader(vA, "KAMERA")
 do
-	local origMinZoom, origMaxZoom = nil, nil
-
-	local function saveZoomOnce()
-		if origMinZoom == nil then origMinZoom = player.CameraMinZoomDistance end
-		if origMaxZoom == nil then origMaxZoom = player.CameraMaxZoomDistance end
-	end
-
-	local function restoreZoom()
-		if origMinZoom ~= nil then player.CameraMinZoomDistance = origMinZoom end
-		if origMaxZoom ~= nil then player.CameraMaxZoomDistance = origMaxZoom end
-		origMinZoom, origMaxZoom = nil, nil
+	local function resetZoom()
+		player.CameraMinZoomDistance = 0.5
+		player.CameraMaxZoomDistance = 400
 	end
 
 	ext.f3T = addToggle(vA, "Paksa Orang Ketiga", function(on)
 		ext.f3 = on
 		if on then
 			if ext.f1 and ext.f1T then ext.f1T.set(false) end
-			saveZoomOnce()
 			player.CameraMinZoomDistance = 8
 			player.CameraMaxZoomDistance = ext.zoom
 		else
-			if not ext.f1 then restoreZoom() end
+			if not ext.f1 then resetZoom() end
 		end
 	end)
 
@@ -1627,11 +1619,10 @@ do
 		ext.f1 = on
 		if on then
 			if ext.f3 and ext.f3T then ext.f3T.set(false) end
-			saveZoomOnce()
 			player.CameraMinZoomDistance = 0.5
 			player.CameraMaxZoomDistance = 0.5
 		else
-			if not ext.f3 then restoreZoom() end
+			if not ext.f3 then resetZoom() end
 		end
 	end)
 
@@ -1641,6 +1632,7 @@ do
 			player.CameraMaxZoomDistance = ext.zoom
 		end
 	end, "", 500)
+end
 
 	track(RunService.Heartbeat:Connect(function()
 		if ext.f3 then
@@ -2534,7 +2526,7 @@ RunService.RenderStepped:Connect(function()
 	local _, root, hum = getChar()
 	if not (root and hum and bv and bg) then return end
 
-	hum.PlatformStand = true
+	hum:ChangeState(11)
 	local cf = camera.CFrame
 	local md = hum.MoveDirection
 	if md.Magnitude <= 0.15 then md = Vector3.zero end
