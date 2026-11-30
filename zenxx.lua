@@ -1000,10 +1000,31 @@ do
 	local lastBlast = 0
 	local safeBlastCF = nil
 	local healthConn = nil
+	local hookedRemote = false
 	local forceClasses = {
 		BodyVelocity = true, BodyForce = true, BodyThrust = true,
 		BodyAngularVelocity = true, LinearVelocity = true, VectorForce = true,
 	}
+
+	local function installRemoteShield()
+		if hookedRemote or not (hookmetamethod and getnamecallmethod and checkcaller) then return end
+		hookedRemote = true
+		pcall(function()
+			local oldNamecall
+			oldNamecall = hookmetamethod(game, "__namecall", function(self, ...)
+				local method = getnamecallmethod()
+				if ext.antiBlast and not checkcaller() and (method == "FireServer" or method == "InvokeServer") then
+					local rn = string.lower(tostring(self.Name))
+					if string.find(rn, "mine") or string.find(rn, "bomb") or string.find(rn, "explos")
+						or string.find(rn, "kill") or string.find(rn, "damage") or string.find(rn, "hurt")
+						or string.find(rn, "ragdoll") or string.find(rn, "die") or string.find(rn, "death") then
+						return nil
+					end
+				end
+				return oldNamecall(self, ...)
+			end)
+		end)
+	end
 
 	local function neutralizeExplosion(inst)
 		if not ext.antiBlast then return end
@@ -1011,6 +1032,7 @@ do
 			lastBlast = tick()
 			pcall(function()
 				inst.BlastPressure = 0
+				inst.BlastRadius = 0
 				inst.DestroyJointRadiusPercent = 0
 			end)
 		end
@@ -1027,6 +1049,7 @@ do
 			hum:SetStateEnabled(Enum.HumanoidStateType.Dead, false)
 			hum:SetStateEnabled(Enum.HumanoidStateType.Ragdoll, false)
 			hum:SetStateEnabled(Enum.HumanoidStateType.FallingDown, false)
+			hum.BreakJointsOnDeath = false
 		end)
 		healthConn = hum.HealthChanged:Connect(function(hp)
 			if ext.antiBlast and hp < hum.MaxHealth then
@@ -1045,6 +1068,7 @@ do
 		ext.antiBlast = on
 		local char, _, hum = getChar()
 		if on then
+			installRemoteShield()
 			if char then protectChar(char) end
 		else
 			if healthConn then healthConn:Disconnect() healthConn = nil end
@@ -1053,6 +1077,7 @@ do
 					hum:SetStateEnabled(Enum.HumanoidStateType.Dead, true)
 					hum:SetStateEnabled(Enum.HumanoidStateType.Ragdoll, true)
 					hum:SetStateEnabled(Enum.HumanoidStateType.FallingDown, true)
+					hum.BreakJointsOnDeath = true
 				end)
 			end
 		end
@@ -1112,8 +1137,11 @@ do
 						d.Enabled = true
 					end
 				end
-				local blasted = (tick() - lastBlast) < 0.65
-				local knocked = (not flying) and (root.AssemblyLinearVelocity.Magnitude > (walkSpeed + 45))
+				local curSpeed = speedUp and walkSpeed or 16
+				local vel = root.AssemblyLinearVelocity
+				local horizSpeed = Vector3.new(vel.X, 0, vel.Z).Magnitude
+				local blasted = (tick() - lastBlast) < 0.7
+				local knocked = (not flying) and (horizSpeed > (curSpeed + 22) or vel.Y > 55)
 				if blasted or knocked then
 					root.AssemblyLinearVelocity = Vector3.zero
 					root.AssemblyAngularVelocity = Vector3.zero
@@ -1125,8 +1153,6 @@ do
 				end
 			end
 		end
-	end)
-end
 
 do
 	local uis = game:GetService("UserInputService")
