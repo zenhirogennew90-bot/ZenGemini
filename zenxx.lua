@@ -181,7 +181,7 @@ local title = Instance.new("TextLabel")
 title.Size = UDim2.fromOffset(132, 40)
 title.Position = UDim2.fromOffset(12, 0)
 title.BackgroundTransparency = 1
-title.Text = "ZEFERA HUB v4.4F"
+title.Text = "ZEFERA HUB v4.4E"
 title.Font = Enum.Font.GothamBlack
 title.TextSize = 14
 title.TextColor3 = Color3.new(1, 1, 1)
@@ -736,6 +736,37 @@ addToggle(gA, "Fly Bebas Lihat", function(on)
 end)
 local noclipToggle = addToggle(gA, "Noclip", function(on) noclip = on end)
 
+do
+	ext.swimT = addToggle(gA, "Air Swim", function(on)
+		ext.swim = on
+		local _, root, hum = getChar()
+		if hum then
+			hum:SetStateEnabled(Enum.HumanoidStateType.GettingUp, not on)
+			if on then
+				hum:ChangeState(Enum.HumanoidStateType.Swimming)
+			else
+				hum:ChangeState(Enum.HumanoidStateType.GettingUp)
+			end
+		end
+		if not on and root then
+			root.AssemblyLinearVelocity = Vector3.zero
+		end
+	end)
+
+	RunService.Heartbeat:Connect(function()
+		if not ext.swim then return end
+		local _, root, hum = getChar()
+		if not (root and hum) then return end
+		if hum:GetState() ~= Enum.HumanoidStateType.Swimming then
+			hum:ChangeState(Enum.HumanoidStateType.Swimming)
+		end
+		local vy = 1.6
+		if up then vy = 36 elseif down then vy = -36 end
+		local v = root.AssemblyLinearVelocity
+		root.AssemblyLinearVelocity = Vector3.new(v.X, vy, v.Z)
+	end)
+end
+
 RunService.Stepped:Connect(function()
 	if not noclip then return end
 	local char = player.Character
@@ -855,6 +886,54 @@ end)
 
 addSlider(gB, gB, "Fly Speed", 10, 300, flySpeed, function(v) flySpeed = v end, nil, 1000)
 addSlider(gB, gB, "Walk Speed", 16, 200, walkSpeed, function(v) walkSpeed = v end, nil, 500)
+do
+	addHeader(gB, "PROTEKSI")
+	local lastSafeCF = nil
+
+	ext.afT = addToggle(gB, "Anti-Fling", function(on)
+		ext.antiFling = on
+	end)
+
+	ext.avT = addToggle(gB, "Anti-Void", function(on)
+		ext.antiVoid = on
+	end)
+
+	RunService.Stepped:Connect(function()
+		if ext.antiFling then
+			for _, plr in ipairs(Players:GetPlayers()) do
+				if plr ~= player and plr.Character then
+					for _, p in ipairs(plr.Character:GetDescendants()) do
+						if p:IsA("BasePart") and p.CanCollide then
+							p.CanCollide = false
+						end
+					end
+				end
+			end
+			local _, root = getChar()
+			if root then
+				root.AssemblyAngularVelocity = Vector3.zero
+				if not flying and root.AssemblyLinearVelocity.Magnitude > 220 then
+					root.AssemblyLinearVelocity = Vector3.zero
+				end
+			end
+		end
+
+		if ext.antiVoid then
+			local _, root, hum = getChar()
+			if root and hum and hum.Health > 0 then
+				local voidY = workspace.FallenPartsDestroyHeight
+				if hum.FloorMaterial ~= Enum.Material.Air and root.Position.Y > voidY + 15 then
+					lastSafeCF = root.CFrame
+				elseif root.Position.Y <= voidY + 12 and lastSafeCF then
+					root.AssemblyLinearVelocity = Vector3.zero
+					root.AssemblyAngularVelocity = Vector3.zero
+					root.CFrame = lastSafeCF + Vector3.new(0, 4, 0)
+					toast("Anti-Void: Dikembalikan ke posisi aman")
+				end
+			end
+		end
+	end)
+end
 
 do
 	local uis = game:GetService("UserInputService")
@@ -929,7 +1008,7 @@ do
 	mkFloat("DOWN", 76, 1.1, function(v) down = v end)
 
 	RunService.Heartbeat:Connect(function()
-    	local active = (flying == true) or (airwalk == true) or (freecamOn == true)
+    	local active = (flying == true) or (airwalk == true) or (freecamOn == true) or (ext.swim == true)
 		if udBox.Visible ~= active then
 			udBox.Visible = active
 			if not active then
@@ -1847,7 +1926,6 @@ do
 end
 
 -- Hitbox Bulat (Tab VISUAL)
-addHeader(vA, "HITBOX")
 local hbSaved = setmetatable({}, { __mode = "k" })
 
 local function restoreHb(part, s)
@@ -2286,7 +2364,8 @@ do
 	addPopup(pA, "Noclip", "NOCLIP", function() noclipToggle.set(not noclipToggle.on) end, noclipToggle)
 	addPopup(pA, "No Clip v2", "NC v2", function() ext.nc2T.set(not ext.nc2T.on) end, ext.nc2T)
 	addPopup(pA, "Airwalk", "AIR", function() airToggle.set(not airToggle.on) end, airToggle)
-	addPopup(pA, "NoClip+Airwalk", "NC+A", function() comboToggle.set(not comboToggle.on) end, comboToggle)
+	addPopup(pA, "Air Swim", "SWIM", function() ext.swimT.set(not ext.swimT.on) end, ext.swimT)
+    addPopup(pA, "NoClip+Airwalk", "NC+A", function() comboToggle.set(not comboToggle.on) end, comboToggle)
 	addPopup(pA, "Unli Jump", "JUMP", function() infJumpToggle.set(not infJumpToggle.on) end, infJumpToggle)
 	addPopup(pA, "Speed Up", "SPEED", function() speedToggle.set(not speedToggle.on) end, speedToggle)
 	addPopup(pA, "Attach Tanah", "ATTACH", function() attachToggle.set(not attachToggle.on) end, attachToggle)
@@ -2806,10 +2885,10 @@ do
 	footLine.Parent = footer
 
 	local chatNoteBtn = Instance.new("TextButton")
-	chatNoteBtn.Size = UDim2.new(1, -20, 0, 24)
+	chatNoteBtn.Size = UDim2.new(1, -162, 0, 24)
 	chatNoteBtn.Position = UDim2.fromOffset(10, 5)
 	chatNoteBtn.BackgroundColor3 = Color3.fromRGB(28, 30, 44)
-	chatNoteBtn.Text = "💬  KOLOM CATATAN"
+	chatNoteBtn.Text = "💬  CATATAN"
 	chatNoteBtn.Font = Enum.Font.GothamBold
 	chatNoteBtn.TextSize = 11
 	chatNoteBtn.TextColor3 = Color3.fromRGB(210, 225, 255)
@@ -2817,6 +2896,51 @@ do
 	corner(chatNoteBtn, 8)
 	addStroke(chatNoteBtn, 1.3, 0.4)
 	registerPanel(chatNoteBtn)
+
+	local statPill = Instance.new("Frame")
+	statPill.Size = UDim2.fromOffset(136, 24)
+	statPill.Position = UDim2.new(1, -146, 0, 5)
+	statPill.BackgroundColor3 = Color3.fromRGB(22, 24, 34)
+	statPill.BorderSizePixel = 0
+	statPill.Parent = footer
+	corner(statPill, 8)
+	addStroke(statPill, 1.3, 0.7)
+	registerPanel(statPill)
+
+	local statLbl = Instance.new("TextLabel")
+	statLbl.Size = UDim2.fromScale(1, 1)
+	statLbl.BackgroundTransparency = 1
+	statLbl.RichText = true
+	statLbl.Font = Enum.Font.GothamBold
+	statLbl.TextSize = 10.5
+	statLbl.TextColor3 = Color3.new(1, 1, 1)
+	statLbl.Text = "FPS -- | -- ms"
+	statLbl.Parent = statPill
+
+	do
+		local Stats = game:GetService("Stats")
+		local frames, elapsed = 0, 0
+		RunService.RenderStepped:Connect(function(dt)
+			frames += 1
+			elapsed += dt
+			if elapsed < 0.5 then return end
+			local fps = math.floor((frames / elapsed) + 0.5)
+			frames, elapsed = 0, 0
+
+			local ping = 0
+			pcall(function()
+				ping = math.floor(Stats.Network.ServerStatsItem["Data Ping"]:GetValue() + 0.5)
+			end)
+
+			local fpsCol = fps >= 50 and "rgb(90,235,140)" or (fps >= 30 and "rgb(255,215,80)" or "rgb(255,95,105)")
+			local pingCol = ping <= 90 and "rgb(90,235,140)" or (ping <= 180 and "rgb(255,215,80)" or "rgb(255,95,105)")
+			statLbl.Text = string.format(
+				'<font color="%s">FPS %d</font> <font color="rgb(110,110,130)">|</font> <font color="%s">%d ms</font>',
+				fpsCol, fps, pingCol, ping
+			)
+		end)
+	end
+
 
 	local NOTE_W, NOTE_H = 270, 210
 	local noteFrame = Instance.new("Frame")
@@ -3268,7 +3392,7 @@ track(player.CharacterAdded:Connect(function()
 end))
 
 unloadHub = function()
-	for _, t in ipairs({ comboToggle, flyToggle, noclipToggle, airToggle, infJumpToggle, speedToggle, attachToggle, spectateToggle, freecamToggle, ext.f3T, ext.f1T, darkToggle, espToggle, targetEspToggle, hbToggle, avatarToggle, skelToggle, gfxToggle, xToggle }) do
+	for _, t in ipairs({ comboToggle, flyToggle, noclipToggle, ext.swimT, ext.afT, ext.avT, airToggle, infJumpToggle, speedToggle, attachToggle, spectateToggle, freecamToggle, ext.f3T, ext.f1T, darkToggle, espToggle, targetEspToggle, hbToggle, avatarToggle, skelToggle, gfxToggle, xToggle }) do
 		if t and t.on then pcall(t.set, false) end
 	end
 	tintTarget = 1
