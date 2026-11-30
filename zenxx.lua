@@ -182,7 +182,7 @@ local title = Instance.new("TextLabel")
 title.Size = UDim2.fromOffset(132, 40)
 title.Position = UDim2.fromOffset(12, 0)
 title.BackgroundTransparency = 1
-title.Text = "ZEFERA HUB v4.2 B"
+title.Text = "ZEFERA HUB v4.2C"
 title.Font = Enum.Font.GothamBlack
 title.TextSize = 14
 title.TextColor3 = Color3.new(1, 1, 1)
@@ -685,26 +685,31 @@ flyToggle = addToggle(gA, "Fly", function(on)
 	if on then
 		if not (root and hum) then flying = false return end
 		flying = true
+		flyLockCF = root.CFrame.Rotation
 		hum.PlatformStand = true
-		-- Hapus BodyVelocity dan BodyGyro, kita pakai CFrame murni
+		root.AssemblyLinearVelocity = Vector3.zero
+		root.AssemblyAngularVelocity = Vector3.zero
 	else
 		flying = false
-		if hum then hum.PlatformStand = false end
+		flyLockCF = nil
+		if hum then
+			hum.PlatformStand = false
+			hum.AutoRotate = true
+		end
 	end
 end)
 
-
-addToggle(gA, "Fly Bebas Lihat", function(on) flyLockOn = on end)
-local noclipToggle = addToggle(gA, "Noclip", function(on) noclip = on end)
-
-local function restoreNc2()
-	for part in pairs(ext.nc2Saved) do
-		if part and part.Parent then
-			pcall(function() part.CanCollide = true end)
-		end
-		ext.nc2Saved[part] = nil
+addToggle(gA, "Fly Bebas Lihat", function(on)
+	flyLockOn = on
+	local _, root, hum = getChar()
+	if on then
+		flyLockCF = root and root.CFrame.Rotation or nil
+		if hum then hum.AutoRotate = false end
+	else
+		flyLockCF = nil
+		if hum then hum.AutoRotate = true end
 	end
-end
+end)
 
 ext.nc2T = addToggle(gA, "No Clip v2 Lantai", function(on)
 	ext.nc2 = on
@@ -1674,40 +1679,50 @@ do
 end
 
 do
-	local realRS = game:GetService("RunService")
 	local camNoclipOn = false
-	local zoomCtrl = nil
-	task.spawn(function()
-		pcall(function()
-			local ps = player:WaitForChild("PlayerScripts", 10)
-			local pm = ps and ps:WaitForChild("PlayerModule", 10)
-			local cm = pm and pm:WaitForChild("CameraModule", 10)
-			local zc = cm and cm:WaitForChild("ZoomController", 10)
-			if zc then zoomCtrl = require(zc) end
-		end)
-	end)
+	local popperMod = nil
+	local origPopperUpdate = nil
+	local origOcclusion = player.DevCameraOcclusionMode
 
-	local stepName = "ZF_CamNoclip"
-	pcall(function() realRS:UnbindFromRenderStep(stepName) end)
-	realRS:BindToRenderStep(stepName, Enum.RenderPriority.Camera.Value + 1, function()
-		if not (gui and gui.Parent) then
-			pcall(function() realRS:UnbindFromRenderStep(stepName) end)
-			return
-		end
-		if not camNoclipOn or freecamOn or spectateOn then return end
-		if zoomCtrl and type(zoomCtrl.GetZoomRadius) == "function" then
-			local ok, dist = pcall(zoomCtrl.GetZoomRadius)
-			if ok and type(dist) == "number" and dist > 0.6 then
-				local cf = camera.CFrame
-				local focusPos = camera.Focus.Position
-				camera.CFrame = CFrame.new(focusPos - cf.LookVector * dist) * cf.Rotation
+	local function hookPopper()
+		if popperMod then return true end
+		local ok = pcall(function()
+			local ps = player:FindFirstChild("PlayerScripts")
+			local pm = ps and ps:FindFirstChild("PlayerModule")
+			local cm = pm and pm:FindFirstChild("CameraModule")
+			local pop = cm and cm:FindFirstChild("Poppercam")
+			if pop then
+				popperMod = require(pop)
+				if popperMod and type(popperMod.Update) == "function" then
+					origPopperUpdate = popperMod.Update
+				end
 			end
-		end
-	end)
+		end)
+		return ok and popperMod ~= nil and origPopperUpdate ~= nil
+	end
 
 	addToggle(vA, "Kamera Tembus Dinding", function(on)
 		camNoclipOn = on
-		toast(on and "Kamera Tembus Dinding: AKTIF" or "Kamera Tembus Dinding: MATI")
+		if on then
+			origOcclusion = player.DevCameraOcclusionMode
+			pcall(function()
+				player.DevCameraOcclusionMode = Enum.DevCameraOcclusionMode.Invisicam
+			end)
+			if hookPopper() then
+				popperMod.Update = function(_, _, desiredCFrame, desiredFocus)
+					return desiredCFrame, desiredFocus
+				end
+			end
+			toast("Kamera Tembus Dinding: AKTIF")
+		else
+			pcall(function()
+				player.DevCameraOcclusionMode = origOcclusion
+			end)
+			if popperMod and origPopperUpdate then
+				popperMod.Update = origPopperUpdate
+			end
+			toast("Kamera Tembus Dinding: MATI")
+		end
 	end)
 end
 
@@ -1838,7 +1853,6 @@ local hbToggle = addToggle(vA, "Hitbox Bulat", function(on)
 	if not on then restoreAllHb() end
 end)
 addToggle(vA, "Sembunyikan Hitbox", function(on) hbHide = on end)
-addToggle(vA, "Abaikan Tim", function(on) hbSkipTeam = on end)
 addHeader(vB, "ZONA & UKURAN")
 local tintToggle = addToggle(vB, "Zona Hitbox", function(on) tintOn = on end)
 tintToggle.set(true)
@@ -1859,33 +1873,28 @@ RunService.Heartbeat:Connect(function()
 		if plr ~= player then
 			local char = plr.Character
 			local hrp = char and char:FindFirstChild("HumanoidRootPart")
-			if hrp and hrp:IsA("BasePart") then
-				local skip = hbSkipTeam and player.Team ~= nil and plr.Team == player.Team
-				if skip then
-					if hbSaved[hrp] then restoreHb(hrp, hbSaved[hrp]) end
+						if hrp and hrp:IsA("BasePart") then
+				if not hbSaved[hrp] then
+					local ok, shape = pcall(function() return hrp.Shape end)
+					hbSaved[hrp] = {
+						Size = hrp.Size,
+						Shape = ok and shape or Enum.PartType.Block,
+						Transparency = hrp.Transparency,
+						CanCollide = hrp.CanCollide,
+						Material = hrp.Material,
+						Color = hrp.Color,
+					}
+				end
+				hrp.Size = Vector3.new(hbSize, hbSize, hbSize)
+				pcall(function() hrp.Shape = Enum.PartType.Ball end)
+				hrp.CanCollide = false
+				if hbHide then
+					hrp.Transparency = 1
 				else
-					if not hbSaved[hrp] then
-						local ok, shape = pcall(function() return hrp.Shape end)
-						hbSaved[hrp] = {
-							Size = hrp.Size,
-							Shape = ok and shape or Enum.PartType.Block,
-							Transparency = hrp.Transparency,
-							CanCollide = hrp.CanCollide,
-							Material = hrp.Material,
-							Color = hrp.Color,
-						}
-					end
-					hrp.Size = Vector3.new(hbSize, hbSize, hbSize)
-					pcall(function() hrp.Shape = Enum.PartType.Ball end)
-					hrp.CanCollide = false
-					if hbHide then
-						hrp.Transparency = 1
-					else
-						hrp.Transparency = hbTrans
-						hrp.Material = Enum.Material.Neon
-						hrp.Color = hbColor
-						if (hrp.Position - camPos).Magnitude < hbSize / 2 then insideColor = hbColor end
-					end
+					hrp.Transparency = hbTrans
+					hrp.Material = Enum.Material.Neon
+					hrp.Color = hbColor
+					if (hrp.Position - camPos).Magnitude < hbSize / 2 then insideColor = hbColor end
 				end
 			end
 		end
@@ -2550,10 +2559,31 @@ end
 -- Gerakan fly & buka/tutup menu
 ----------------------------------------------------------------
 local ctrlMod = nil
-pcall(function()
-	local ps = player:FindFirstChild("PlayerScripts")
-	local pm = ps and ps:FindFirstChild("PlayerModule")
-	if pm then ctrlMod = require(pm:WaitForChild("ControlModule")) end
+local function getMoveVec()
+	if not ctrlMod then
+		pcall(function()
+			local ps = player:FindFirstChild("PlayerScripts")
+			local pm = ps and ps:FindFirstChild("PlayerModule")
+			if pm then ctrlMod = require(pm:WaitForChild("ControlModule")) end
+		end)
+	end
+	if ctrlMod and type(ctrlMod.GetMoveVector) == "function" then
+		local ok, mv = pcall(function() return ctrlMod:GetMoveVector() end)
+		if ok and typeof(mv) == "Vector3" then
+			if mv.Magnitude <= 0.15 then return Vector3.zero end
+			return mv
+		end
+	end
+	return Vector3.zero
+end
+
+RunService.Stepped:Connect(function()
+	if not flying then return end
+	local _, root = getChar()
+	if root then
+		root.AssemblyLinearVelocity = Vector3.zero
+		root.AssemblyAngularVelocity = Vector3.zero
+	end
 end)
 
 RunService.RenderStepped:Connect(function(dt)
@@ -2567,21 +2597,18 @@ RunService.RenderStepped:Connect(function(dt)
 	root.AssemblyAngularVelocity = Vector3.zero
 
 	local cf = camera.CFrame
+	local mv = getMoveVec()
 	local moveVec = Vector3.zero
 
-	if ctrlMod and type(ctrlMod.GetMoveVector) == "function" then
-		local ok, mv = pcall(function() return ctrlMod:GetMoveVector() end)
-		if ok and typeof(mv) == "Vector3" and mv.Magnitude > 0.05 then
+	if mv.Magnitude > 0 then
+		if flyLockOn then
+			local lookFlat = Vector3.new(cf.LookVector.X, 0, cf.LookVector.Z)
+			local rightFlat = Vector3.new(cf.RightVector.X, 0, cf.RightVector.Z)
+			lookFlat = lookFlat.Magnitude > 0 and lookFlat.Unit or Vector3.zero
+			rightFlat = rightFlat.Magnitude > 0 and rightFlat.Unit or Vector3.zero
+			moveVec = (lookFlat * -mv.Z) + (rightFlat * mv.X)
+		else
 			moveVec = (cf.LookVector * -mv.Z) + (cf.RightVector * mv.X)
-		end
-	else
-		local md = hum.MoveDirection
-		if md.Magnitude > 0.15 then
-			local fl = Vector3.new(cf.LookVector.X, 0, cf.LookVector.Z)
-			local fr = Vector3.new(cf.RightVector.X, 0, cf.RightVector.Z)
-			fl = fl.Magnitude > 0 and fl.Unit or Vector3.zero
-			fr = fr.Magnitude > 0 and fr.Unit or Vector3.zero
-			moveVec = cf.LookVector * md:Dot(fl) + cf.RightVector * md:Dot(fr)
 		end
 	end
 
