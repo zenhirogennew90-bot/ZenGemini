@@ -181,7 +181,7 @@ local title = Instance.new("TextLabel")
 title.Size = UDim2.fromOffset(132, 40)
 title.Position = UDim2.fromOffset(12, 0)
 title.BackgroundTransparency = 1
-title.Text = "ZEFERA HUB v4.4E"
+title.Text = "ZEFERA HUB v4.6"
 title.Font = Enum.Font.GothamBlack
 title.TextSize = 14
 title.TextColor3 = Color3.new(1, 1, 1)
@@ -1841,6 +1841,87 @@ do
 		end
 		if not on and not skelOn then clearAllSkeletons() end
 	end)
+		do
+		local tracerOn, tracerOnlyTarget = false, false
+		local tracerLines = {}
+		local tracerFolder = Instance.new("Folder")
+		tracerFolder.Name = "ZeFeraTracers"
+		tracerFolder.Parent = tintGui
+
+		local function hideAllTracers()
+			for _, line in pairs(tracerLines) do
+				line.Visible = false
+			end
+		end
+
+		ext.tracerT = addToggle(rB, "Tracer ESP", function(on)
+			tracerOn = on
+			if not on and not tracerOnlyTarget then hideAllTracers() end
+		end)
+
+		ext.tracerOnlyT = addToggle(rB, "Tracer Hanya Target", function(on)
+			tracerOnlyTarget = on
+			if on and #targets == 0 then
+				toast("Pilih target dulu di kolom kiri!")
+			end
+			if not on and not tracerOn then hideAllTracers() end
+		end)
+
+		track(Players.PlayerRemoving:Connect(function(plr)
+			if tracerLines[plr] then
+				tracerLines[plr]:Destroy()
+				tracerLines[plr] = nil
+			end
+		end))
+
+		RunService.RenderStepped:Connect(function()
+			if not (tracerOn or tracerOnlyTarget) then return end
+			local vp = camera.ViewportSize
+			local origin = Vector2.new(vp.X * 0.5, vp.Y - 6)
+
+			for _, plr in ipairs(Players:GetPlayers()) do
+				if plr ~= player then
+					local target = isTarget(plr)
+					local wanted = tracerOnlyTarget and target or tracerOn
+					local char = plr.Character
+					local root = char and char:FindFirstChild("HumanoidRootPart")
+					local hum = char and char:FindFirstChildOfClass("Humanoid")
+
+					if wanted and root and hum and hum.Health > 0 then
+						local pos, onScreen = camera:WorldToViewportPoint(root.Position)
+						if pos.Z < 0 then
+							pos = Vector3.new(vp.X - pos.X, vp.Y - 6, pos.Z)
+						end
+						local dest = Vector2.new(math.clamp(pos.X, 0, vp.X), math.clamp(pos.Y, 0, vp.Y))
+						local delta = dest - origin
+						local dist = delta.Magnitude
+
+						if dist > 4 and (onScreen or pos.Z < 0) then
+							local line = tracerLines[plr]
+							if not line then
+								line = Instance.new("Frame")
+								line.AnchorPoint = Vector2.new(0.5, 0.5)
+								line.BorderSizePixel = 0
+								line.Parent = tracerFolder
+								tracerLines[plr] = line
+							end
+							local mid = (origin + dest) * 0.5
+							line.Position = UDim2.fromOffset(mid.X, mid.Y)
+							line.Size = UDim2.fromOffset(dist, target and 2 or 1.3)
+							line.Rotation = math.deg(math.atan2(delta.Y, delta.X))
+							line.BackgroundColor3 = target and Color3.fromRGB(255, 215, 60) or Color3.fromRGB(110, 220, 255)
+							line.BackgroundTransparency = target and 0.15 or 0.35
+							line.Visible = true
+						elseif tracerLines[plr] then
+							tracerLines[plr].Visible = false
+						end
+					elseif tracerLines[plr] then
+						tracerLines[plr].Visible = false
+					end
+				end
+			end
+		end)
+	end
 	addNote(rB, "ESP Target menandai target pilihan (emas). Aktifkan Skeleton Hanya Target agar rangka hanya muncul pada target.")
 	refreshTargets()
 end
@@ -2199,16 +2280,45 @@ do
 		table.clear(blurSaved)
 	end
 
-	addToggle(oA, "Hapus Kabur", function(on)
+	addToggle(oA, "Hapus Kabut", function(on)
 		if on then
 			applyBlur()
-			toast("Hapus Kabur: AKTIF")
+			toast("Hapus Kabut: AKTIF")
 		else
 			revertBlur()
-			toast("Hapus Kabur: MATI")
+			toast("Hapus Kabut: MATI")
 		end
 	end)
 end
+
+do
+	local timeOn = false
+	local customTime = 12
+	local origClock = nil
+
+	ext.timeT = addToggle(oA, "Time Changer", function(on)
+		timeOn = on
+		if on then
+			origClock = Lighting.ClockTime
+			Lighting.ClockTime = customTime
+		elseif origClock ~= nil then
+			Lighting.ClockTime = origClock
+			origClock = nil
+		end
+	end)
+
+	addSlider(oA, oA, "Jam Map", 0, 24, customTime, function(v)
+		customTime = v
+		if timeOn then Lighting.ClockTime = customTime end
+	end, ":00")
+
+	RunService.Heartbeat:Connect(function()
+		if timeOn and math.abs(Lighting.ClockTime - customTime) > 0.05 then
+			Lighting.ClockTime = customTime
+		end
+	end)
+end
+
 
 addHeader(oA, "AVATAR PLAYER LAIN")
 avatarToggle = addToggle(oA, "Hide Avatar", function(on)
@@ -2486,7 +2596,7 @@ do
 	addPopup(pA, "Hitbox", "HIT", function() hbToggle.set(not hbToggle.on) end, hbToggle)
 	addPopup(pA, "Hide Avatar", "AVA", function() avatarToggle.set(not avatarToggle.on) end, avatarToggle)
 	addPopup(pA, "Skeleton", "SKEL", function() skelToggle.set(not skelToggle.on) end, skelToggle)
-
+	addPopup(pA, "Tracer ESP", "TRACER", function() ext.tracerT.set(not ext.tracerT.on) end, ext.tracerT)
 	addHeader(pB, "TOMBOL AKSI")
 	addPopup(pB, "TP Acak", "TP", tpRandom)
 	addPopup(pB, "Bunuh Diri", "DEAD", doSuicide)
@@ -3500,8 +3610,8 @@ track(player.CharacterAdded:Connect(function()
 end))
 
 unloadHub = function()
-	for _, t in ipairs({ comboToggle, flyToggle, noclipToggle, ext.swimT, ext.afT, ext.avT, airToggle, infJumpToggle, speedToggle, attachToggle, spectateToggle, ext.followT, ext.orbitT, ext.aimT, freecamToggle, ext.f3T, ext.f1T, darkToggle, espToggle, targetEspToggle, hbToggle, avatarToggle, skelToggle, gfxToggle, xToggle }) do
-		if t and t.on then pcall(t.set, false) end
+	for _, t in ipairs({ comboToggle, flyToggle, noclipToggle, ext.swimT, ext.afT, ext.avT, airToggle, infJumpToggle, speedToggle, attachToggle, spectateToggle, ext.followT, ext.orbitT, ext.aimT, freecamToggle, ext.f3T, ext.f1T, darkToggle, ext.timeT, espToggle, targetEspToggle, ext.tracerT, ext.tracerOnlyT, hbToggle, avatarToggle, skelToggle, gfxToggle, xToggle }) do
+	if t and t.on then pcall(t.set, false) end
 	end
 	tintTarget = 1
 	for _, c in ipairs(conns) do pcall(function() c:Disconnect() end) end
