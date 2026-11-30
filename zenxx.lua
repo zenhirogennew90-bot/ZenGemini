@@ -997,34 +997,64 @@ do
 		ext.antiVoid = on
 	end)
 	
-		local lastBlast = 0
+	local lastBlast = 0
+	local safeBlastCF = nil
+	local healthConn = nil
 	local forceClasses = {
 		BodyVelocity = true, BodyForce = true, BodyThrust = true,
 		BodyAngularVelocity = true, LinearVelocity = true, VectorForce = true,
 	}
 
-	local function neutralizeBlast(inst)
+	local function neutralizeExplosion(inst)
 		if not ext.antiBlast then return end
 		if inst:IsA("Explosion") then
 			lastBlast = tick()
 			pcall(function()
 				inst.BlastPressure = 0
-				inst.BlastRadius = 0
+				inst.DestroyJointRadiusPercent = 0
 			end)
 		end
 	end
 
-	workspace.DescendantAdded:Connect(neutralizeBlast)
+	workspace.DescendantAdded:Connect(neutralizeExplosion)
+
+	local function protectChar(char)
+		if healthConn then healthConn:Disconnect() healthConn = nil end
+		if not (ext.antiBlast and char) then return end
+		local hum = char:FindFirstChildOfClass("Humanoid") or char:WaitForChild("Humanoid", 3)
+		if not hum then return end
+		pcall(function()
+			hum:SetStateEnabled(Enum.HumanoidStateType.Dead, false)
+			hum:SetStateEnabled(Enum.HumanoidStateType.Ragdoll, false)
+			hum:SetStateEnabled(Enum.HumanoidStateType.FallingDown, false)
+		end)
+		healthConn = hum.HealthChanged:Connect(function(hp)
+			if ext.antiBlast and hp < hum.MaxHealth then
+				hum.Health = hum.MaxHealth
+			end
+		end)
+	end
+
+	track(player.CharacterAdded:Connect(function(char)
+		if ext.antiBlast then
+			task.defer(protectChar, char)
+		end
+	end))
 
 	ext.blastT = addToggle(gB, "Bypass Ledakan", function(on)
 		ext.antiBlast = on
-		local _, _, hum = getChar()
-		if hum then
-			pcall(function()
-				hum:SetStateEnabled(Enum.HumanoidStateType.Ragdoll, not on)
-				hum:SetStateEnabled(Enum.HumanoidStateType.FallingDown, not on)
-				if on then hum.PlatformStand = false end
-			end)
+		local char, _, hum = getChar()
+		if on then
+			if char then protectChar(char) end
+		else
+			if healthConn then healthConn:Disconnect() healthConn = nil end
+			if hum then
+				pcall(function()
+					hum:SetStateEnabled(Enum.HumanoidStateType.Dead, true)
+					hum:SetStateEnabled(Enum.HumanoidStateType.Ragdoll, true)
+					hum:SetStateEnabled(Enum.HumanoidStateType.FallingDown, true)
+				end)
+			end
 		end
 		toast(on and "Bypass Ledakan: AKTIF" or "Bypass Ledakan: MATI")
 	end)
@@ -1066,10 +1096,13 @@ do
 		
 		if ext.antiBlast then
 			local char, root, hum = getChar()
-			if char and root and hum and hum.Health > 0 then
+			if char and root and hum then
+				if hum.Health < hum.MaxHealth then
+					hum.Health = hum.MaxHealth
+				end
 				if not attachOn then hum.PlatformStand = false end
 				local st = hum:GetState()
-				if st == Enum.HumanoidStateType.Ragdoll or st == Enum.HumanoidStateType.FallingDown then
+				if st == Enum.HumanoidStateType.Dead or st == Enum.HumanoidStateType.Ragdoll or st == Enum.HumanoidStateType.FallingDown then
 					hum:ChangeState(Enum.HumanoidStateType.GettingUp)
 				end
 				for _, d in ipairs(char:GetDescendants()) do
@@ -1079,15 +1112,19 @@ do
 						d.Enabled = true
 					end
 				end
-				if not flying and (tick() - lastBlast < 0.6 or root.AssemblyLinearVelocity.Magnitude > (walkSpeed + 45)) then
-					local v = root.AssemblyLinearVelocity
-					root.AssemblyLinearVelocity = Vector3.new(0, math.min(v.Y, 20), 0)
+				local blasted = (tick() - lastBlast) < 0.65
+				local knocked = (not flying) and (root.AssemblyLinearVelocity.Magnitude > (walkSpeed + 45))
+				if blasted or knocked then
+					root.AssemblyLinearVelocity = Vector3.zero
 					root.AssemblyAngularVelocity = Vector3.zero
+					if safeBlastCF then
+						root.CFrame = safeBlastCF
+					end
+				else
+					safeBlastCF = root.CFrame
 				end
 			end
 		end
-	end)
-end
 
 do
 	local uis = game:GetService("UserInputService")
