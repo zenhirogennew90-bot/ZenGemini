@@ -775,8 +775,10 @@ RunService.Stepped:Connect(function()
 	local hum = char:FindFirstChildOfClass("Humanoid")
 	if hum then hum:ChangeState(11) end
 	for _, p in ipairs(char:GetDescendants()) do
-		if p:IsA("BasePart") and p.CanCollide then
-			p.CanCollide = false
+		if p:IsA("BasePart") then
+			if p.CanCollide then p.CanCollide = false end
+			-- Tambahan: Paksa ubah grup kolisi agar tidak bisa menyentuh apapun
+			pcall(function() p.CollisionGroup = "NoclipGroup" end)
 		end
 	end
 end)
