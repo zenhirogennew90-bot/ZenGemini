@@ -2518,6 +2518,7 @@ do
 		if on then xApply() else xRevert() end
 	end)
 end
+end
 
 ----------------------------------------------------------------
 -- TAB 6: POPUP
