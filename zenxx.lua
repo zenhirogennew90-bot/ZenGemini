@@ -51,24 +51,23 @@ local flySpeed, walkSpeed = 60, 50
 local up, down = false, false
 local flying, noclip, airwalk, speedUp, unliJump = false, false, false, false, false
 local flyLockOn, flyLockCF = false, nil
-local espOn = false
-local hbOn, hbHide, hbSkipTeam = false, false, false
+local espOn, hbOn, hbHide = false, false, false
 local hbSize, hbTrans = 12, 0.7
 local hbRgb, tintOn, tintStrength = false, true, 45
 local tpDepth = 8
 local attachOn, attachToggle, tpTarget = false, nil, nil
 local spectateOn, spectateToggle = false, nil
 local freecamOn, freecamToggle, freecamSpeed = false, nil, 50
-local ext = { f3 = false, f1 = false, zoom = 400, nc2 = false, nc2Saved = setmetatable({}, { __mode = "k" }), floatPos = {}, udBox = nil }
+local ext = { f3 = false, f1 = false, zoom = 400, floatPos = {}, udBox = nil }
 local tpRandom, tpBtn, darkToggle
 local tpLocked = false
 local targets, targetEspOn = {}, false
 local avatarHideOn, skelOn, skelOnlyTarget = false, false, false
-local clickOn, clickVol = true, 0.6
 local isOpen = false
 local unloadHub, toggleCfg
 local espToggle, targetEspToggle, avatarToggle, skelToggle, skelFolder, gfxToggle, xToggle
-local bv, bg, airPart, platY, origWalk
+local airPart, platY, origWalk
+local fly = { att = nil, lv = nil, ao = nil }
 
 ----------------------------------------------------------------
 -- GUI dasar
@@ -182,7 +181,7 @@ local title = Instance.new("TextLabel")
 title.Size = UDim2.fromOffset(132, 40)
 title.Position = UDim2.fromOffset(12, 0)
 title.BackgroundTransparency = 1
-title.Text = "ZEFERA HUB v4.2D"
+title.Text = "ZEFERA HUB v4.4E"
 title.Font = Enum.Font.GothamBlack
 title.TextSize = 14
 title.TextColor3 = Color3.new(1, 1, 1)
@@ -678,13 +677,12 @@ registerPanel(openBtn)
 -- TAB 1: GERAK
 ----------------------------------------------------------------
 addHeader(gA, "GERAK")
-local flyAtt, flyLV, flyAO = nil, nil, nil
 local function stopFly()
 	flying = false
 	flyLockCF = nil
-	if flyLV then flyLV:Destroy() flyLV = nil end
-	if flyAO then flyAO:Destroy() flyAO = nil end
-	if flyAtt then flyAtt:Destroy() flyAtt = nil end
+	if fly.lv then fly.lv:Destroy() fly.lv = nil end
+	if fly.ao then fly.ao:Destroy() fly.ao = nil end
+	if fly.att then fly.att:Destroy() fly.att = nil end
 	local _, _, hum = getChar()
 	if hum then
 		hum.AutoRotate = true
@@ -707,25 +705,25 @@ flyToggle = addToggle(gA, "Fly", function(on)
 		root.AssemblyLinearVelocity = Vector3.zero
 		root.AssemblyAngularVelocity = Vector3.zero
 
-		flyAtt = Instance.new("Attachment")
-		flyAtt.Name = "ZF_FlyAtt"
-		flyAtt.Parent = root
+		fly.att = Instance.new("Attachment")
+		fly.att.Name = "ZF_FlyAtt"
+		fly.att.Parent = root
 
-		flyLV = Instance.new("LinearVelocity")
-		flyLV.Name = "ZF_FlyLV"
-		flyLV.Attachment0 = flyAtt
-		flyLV.MaxForce = math.huge
-		flyLV.VectorVelocity = Vector3.zero
-		flyLV.Parent = root
+		fly.lv = Instance.new("LinearVelocity")
+		fly.lv.Name = "ZF_FlyLV"
+		fly.lv.Attachment0 = fly.att
+		fly.lv.MaxForce = math.huge
+		fly.lv.VectorVelocity = Vector3.zero
+		fly.lv.Parent = root
 
-		flyAO = Instance.new("AlignOrientation")
-		flyAO.Name = "ZF_FlyAO"
-		flyAO.Mode = Enum.OrientationAlignmentMode.OneAttachment
-		flyAO.Attachment0 = flyAtt
-		flyAO.MaxTorque = math.huge
-		flyAO.Responsiveness = 45
-		flyAO.CFrame = root.CFrame.Rotation
-		flyAO.Parent = root
+		fly.ao = Instance.new("AlignOrientation")
+		fly.ao.Name = "ZF_FlyAO"
+		fly.ao.Mode = Enum.OrientationAlignmentMode.OneAttachment
+		fly.ao.Attachment0 = fly.att
+		fly.ao.MaxTorque = math.huge
+		fly.ao.Responsiveness = 45
+		fly.ao.CFrame = root.CFrame.Rotation
+		fly.ao.Parent = root
 	else
 		stopFly()
 	end
@@ -737,31 +735,6 @@ addToggle(gA, "Fly Bebas Lihat", function(on)
 	flyLockCF = on and (root and root.CFrame.Rotation or nil) or nil
 end)
 local noclipToggle = addToggle(gA, "Noclip", function(on) noclip = on end)
-do
-	RunService.Stepped:Connect(function()
-		if not ext.nc2 then return end
-		local char, root, hum = getChar()
-		if not (char and root and hum) then return end
-
-		if down then
-			for _, p in ipairs(char:GetDescendants()) do
-				if p:IsA("BasePart") and p.CanCollide then
-					p.CanCollide = false
-				end
-			end			
-			
-			hum:ChangeState(Enum.HumanoidStateType.Freefall)
-			root.AssemblyLinearVelocity = Vector3.zero
-			root.CFrame = root.CFrame - Vector3.new(0, 0.75, 0)
-		elseif root.AssemblyLinearVelocity.Y > 3 then
-			for _, p in ipairs(char:GetDescendants()) do
-				if p:IsA("BasePart") and p.CanCollide then
-					p.CanCollide = false
-				end
-			end
-		end
-	end)
-end
 
 RunService.Stepped:Connect(function()
 	if not noclip then return end
@@ -880,7 +853,6 @@ end)
 	if hum then hum.WalkSpeed = walkSpeed end
 end)
 
-addSlider(gB, gB, "Fly Speed", 10, 300, flySpeed, function(v) flySpeed = v end, nil, 1000)
 addSlider(gB, gB, "Fly Speed", 10, 300, flySpeed, function(v) flySpeed = v end, nil, 1000)
 addSlider(gB, gB, "Walk Speed", 16, 200, walkSpeed, function(v) walkSpeed = v end, nil, 500)
 
@@ -2606,138 +2578,69 @@ end
 ----------------------------------------------------------------
 -- Gerakan fly & buka/tutup menu
 ----------------------------------------------------------------
-local ctrlMod = nil
-local function getAnalogVec()
-	if not ctrlMod then
-		pcall(function()
-			local ps = player:FindFirstChild("PlayerScripts")
-			local pm = ps and ps:FindFirstChild("PlayerModule")
-			if pm then ctrlMod = require(pm:WaitForChild("ControlModule")) end
-		end)
-	end
-	if ctrlMod and type(ctrlMod.GetMoveVector) == "function" then
-		local ok, mv = pcall(function() return ctrlMod:GetMoveVector() end)
-		if ok and typeof(mv) == "Vector3" then
-			return mv.Magnitude > 0.12 and mv or Vector3.zero
+do
+	local ctrlMod = nil
+	local function getAnalogVec()
+		if not ctrlMod then
+			pcall(function()
+				local ps = player:FindFirstChild("PlayerScripts")
+				local pm = ps and ps:FindFirstChild("PlayerModule")
+				if pm then ctrlMod = require(pm:WaitForChild("ControlModule")) end
+			end)
 		end
-	end
-	return Vector3.zero
-end
-
-RunService.RenderStepped:Connect(function()
-	if not flying then return end
-	local _, root, hum = getChar()
-	if not (root and hum and flyLV and flyAO and flyLV.Parent) then
-		if flyToggle and flyToggle.on then flyToggle.set(false) end
-		return
+		if ctrlMod and type(ctrlMod.GetMoveVector) == "function" then
+			local ok, mv = pcall(function() return ctrlMod:GetMoveVector() end)
+			if ok and typeof(mv) == "Vector3" then
+				return mv.Magnitude > 0.12 and mv or Vector3.zero
+			end
+		end
+		return Vector3.zero
 	end
 
-	hum.AutoRotate = false
-	local cf = camera.CFrame
-	local mv = getAnalogVec()
-	local dir = Vector3.zero
+	RunService.RenderStepped:Connect(function()
+		if not flying then return end
+		local _, root, hum = getChar()
+		if not (root and hum and fly.lv and fly.ao and fly.lv.Parent) then
+			if flyToggle and flyToggle.on then flyToggle.set(false) end
+			return
+		end
 
-	if mv.Magnitude > 0 then
-		if flyLockOn then
-			local lookFlat = Vector3.new(cf.LookVector.X, 0, cf.LookVector.Z)
-			local rightFlat = Vector3.new(cf.RightVector.X, 0, cf.RightVector.Z)
-			lookFlat = lookFlat.Magnitude > 0 and lookFlat.Unit or Vector3.zero
-			rightFlat = rightFlat.Magnitude > 0 and rightFlat.Unit or Vector3.zero
-			dir = (lookFlat * -mv.Z) + (rightFlat * mv.X)
+		hum.AutoRotate = false
+		local cf = camera.CFrame
+		local mv = getAnalogVec()
+		local dir = Vector3.zero
+
+		if mv.Magnitude > 0 then
+			if flyLockOn then
+				local lookFlat = Vector3.new(cf.LookVector.X, 0, cf.LookVector.Z)
+				local rightFlat = Vector3.new(cf.RightVector.X, 0, cf.RightVector.Z)
+				lookFlat = lookFlat.Magnitude > 0 and lookFlat.Unit or Vector3.zero
+				rightFlat = rightFlat.Magnitude > 0 and rightFlat.Unit or Vector3.zero
+				dir = (lookFlat * -mv.Z) + (rightFlat * mv.X)
+			else
+				dir = (cf.LookVector * -mv.Z) + (cf.RightVector * mv.X)
+			end
+		end
+
+		if up then dir += Vector3.yAxis end
+		if down then dir -= Vector3.yAxis end
+
+		if dir.Magnitude > 0.01 then
+			fly.lv.VectorVelocity = dir.Unit * flySpeed
 		else
-			dir = (cf.LookVector * -mv.Z) + (cf.RightVector * mv.X)
+			fly.lv.VectorVelocity = Vector3.zero
+			root.AssemblyLinearVelocity = Vector3.zero
 		end
-	end
 
-	if up then dir += Vector3.yAxis end
-	if down then dir -= Vector3.yAxis end
-
-	if dir.Magnitude > 0.01 then
-		flyLV.VectorVelocity = dir.Unit * flySpeed
-	else
-		flyLV.VectorVelocity = Vector3.zero
-		root.AssemblyLinearVelocity = Vector3.zero
-	end
-
-	if flyLockOn then
-		flyLockCF = flyLockCF or root.CFrame.Rotation
-		flyAO.CFrame = flyLockCF
-	else
-		flyLockCF = nil
-		flyAO.CFrame = cf.Rotation
-	end
-end)
-
-local ctrlMod = nil
-local function getMoveVec()
-	if not ctrlMod then
-		pcall(function()
-			local ps = player:FindFirstChild("PlayerScripts")
-			local pm = ps and ps:FindFirstChild("PlayerModule")
-			if pm then ctrlMod = require(pm:WaitForChild("ControlModule")) end
-		end)
-	end
-	if ctrlMod and type(ctrlMod.GetMoveVector) == "function" then
-		local ok, mv = pcall(function() return ctrlMod:GetMoveVector() end)
-		if ok and typeof(mv) == "Vector3" then
-			if mv.Magnitude <= 0.15 then return Vector3.zero end
-			return mv
-		end
-	end
-	return Vector3.zero
-end
-
-RunService.Stepped:Connect(function()
-	if not flying then return end
-	local _, root = getChar()
-	if root then
-		root.AssemblyLinearVelocity = Vector3.zero
-		root.AssemblyAngularVelocity = Vector3.zero
-	end
-end)
-
-RunService.RenderStepped:Connect(function(dt)
-	if not flying then return end
-	local _, root, hum = getChar()
-	if not (root and hum) then return end
-
-	hum:ChangeState(11)
-	hum.PlatformStand = true
-	root.AssemblyLinearVelocity = Vector3.zero
-	root.AssemblyAngularVelocity = Vector3.zero
-
-	local cf = camera.CFrame
-	local mv = getMoveVec()
-	local moveVec = Vector3.zero
-
-	if mv.Magnitude > 0 then
 		if flyLockOn then
-			local lookFlat = Vector3.new(cf.LookVector.X, 0, cf.LookVector.Z)
-			local rightFlat = Vector3.new(cf.RightVector.X, 0, cf.RightVector.Z)
-			lookFlat = lookFlat.Magnitude > 0 and lookFlat.Unit or Vector3.zero
-			rightFlat = rightFlat.Magnitude > 0 and rightFlat.Unit or Vector3.zero
-			moveVec = (lookFlat * -mv.Z) + (rightFlat * mv.X)
+			flyLockCF = flyLockCF or root.CFrame.Rotation
+			fly.ao.CFrame = flyLockCF
 		else
-			moveVec = (cf.LookVector * -mv.Z) + (cf.RightVector * mv.X)
+			flyLockCF = nil
+			fly.ao.CFrame = cf.Rotation
 		end
-	end
-
-	if up then moveVec += Vector3.yAxis end
-	if down then moveVec -= Vector3.yAxis end
-
-	local targetPos = root.Position
-	if moveVec.Magnitude > 0.01 then
-		targetPos = targetPos + (moveVec.Unit * (flySpeed * dt))
-	end
-
-	if flyLockOn then
-		flyLockCF = flyLockCF or root.CFrame.Rotation
-		root.CFrame = CFrame.new(targetPos) * flyLockCF
-	else
-		flyLockCF = nil
-		root.CFrame = CFrame.new(targetPos) * cf.Rotation
-	end
-end)
+	end)
+end
 
 local function setOpen(v)
 	isOpen = v
