@@ -282,11 +282,50 @@ autoCfgBtn.TextColor3 = Color3.new(1, 1, 1)
 autoCfgBtn.Parent = header
 corner(autoCfgBtn, 8)
 
--- Navigasi tab
+-- Navigasi tab & Pencarian Cepat
 local TAB_Y = 42
+local searchItems = {}
+local searchPage, sColA, sColB, searchInput, clearSearchBtn
+local isSearching = false
+
+local searchWrap = Instance.new("Frame")
+searchWrap.Position = UDim2.fromOffset(10, TAB_Y)
+searchWrap.Size = UDim2.fromOffset(124, 30)
+searchWrap.BackgroundColor3 = Color3.fromRGB(22, 22, 32)
+searchWrap.Parent = main
+corner(searchWrap, 9)
+addStroke(searchWrap, 1.5, 0.1)
+registerPanel(searchWrap)
+
+searchInput = Instance.new("TextBox")
+searchInput.Position = UDim2.fromOffset(8, 0)
+searchInput.Size = UDim2.new(1, -30, 1, 0)
+searchInput.BackgroundTransparency = 1
+searchInput.Font = Enum.Font.GothamBold
+searchInput.TextSize = 11
+searchInput.TextColor3 = Color3.new(1, 1, 1)
+searchInput.PlaceholderText = "Cari fitur..."
+searchInput.PlaceholderColor3 = Color3.fromRGB(140, 140, 165)
+searchInput.Text = ""
+searchInput.ClearTextOnFocus = false
+searchInput.TextXAlignment = Enum.TextXAlignment.Left
+searchInput.Parent = searchWrap
+
+clearSearchBtn = Instance.new("TextButton")
+clearSearchBtn.Position = UDim2.new(1, -22, 0.5, -9)
+clearSearchBtn.Size = UDim2.fromOffset(18, 18)
+clearSearchBtn.BackgroundColor3 = Color3.fromRGB(45, 45, 62)
+clearSearchBtn.Text = "X"
+clearSearchBtn.Font = Enum.Font.GothamBold
+clearSearchBtn.TextSize = 10
+clearSearchBtn.TextColor3 = Color3.new(1, 1, 1)
+clearSearchBtn.Visible = false
+clearSearchBtn.Parent = searchWrap
+corner(clearSearchBtn, 6)
+
 local tabBar = Instance.new("ScrollingFrame")
-tabBar.Position = UDim2.fromOffset(10, TAB_Y)
-tabBar.Size = UDim2.new(1, -20, 0, 30)
+tabBar.Position = UDim2.fromOffset(140, TAB_Y)
+tabBar.Size = UDim2.new(1, -150, 0, 30)
 tabBar.BackgroundTransparency = 1
 tabBar.BorderSizePixel = 0
 tabBar.ScrollBarThickness = 0
@@ -334,10 +373,67 @@ local function makeColumn(parent, index)
 	return s
 end
 
+searchPage = Instance.new("Frame")
+searchPage.Size = UDim2.fromScale(1, 1)
+searchPage.BackgroundTransparency = 1
+searchPage.Visible = false
+searchPage.Parent = pageHolder
+sColA, sColB = makeColumn(searchPage, 0), makeColumn(searchPage, 1)
+
 local tabs, pages = {}, {}
 local currentTab = 0
+
+local function restoreSearchItems()
+	for _, item in ipairs(searchItems) do
+		if item.obj and item.obj.Parent ~= item.origParent then
+			item.obj.LayoutOrder = item.origOrder
+			item.obj.Parent = item.origParent
+		end
+	end
+end
+
+local function updateSearch()
+	local q = string.lower((searchInput.Text:gsub("^%s+", ""):gsub("%s+$", "")))
+	clearSearchBtn.Visible = (q ~= "")
+	if q == "" then
+		if isSearching then
+			isSearching = false
+			restoreSearchItems()
+			searchPage.Visible = false
+			if pages[currentTab] then pages[currentTab].Visible = true end
+		end
+		return
+	end
+
+	isSearching = true
+	for _, p in ipairs(pages) do p.Visible = false end
+	searchPage.Visible = true
+
+	local count = 0
+	for _, item in ipairs(searchItems) do
+		if item.obj then
+			if string.find(item.name, q, 1, true) then
+				count += 1
+				item.obj.LayoutOrder = count
+				item.obj.Parent = (count % 2 == 1) and sColA or sColB
+			elseif item.obj.Parent ~= item.origParent then
+				item.obj.LayoutOrder = item.origOrder
+				item.obj.Parent = item.origParent
+			end
+		end
+	end
+end
+
+searchInput:GetPropertyChangedSignal("Text"):Connect(updateSearch)
+clearSearchBtn.MouseButton1Click:Connect(function()
+	searchInput.Text = ""
+end)
+
 local function showTab(i)
-	if currentTab == i then return end
+	if isSearching then
+		searchInput.Text = ""
+	end
+	if currentTab == i and pages[i] and pages[i].Visible then return end
 	currentTab = i
 	for k, p in ipairs(pages) do
 		if k == i then
@@ -466,6 +562,7 @@ local function addToggle(parent, text, callback)
 	b.Text = ""
 	b.LayoutOrder = nextOrder()
 	b.Parent = parent
+	table.insert(searchItems, { name = string.lower(text), obj = b, origParent = parent, origOrder = b.LayoutOrder })
 	corner(b, 10)
 	addStroke(b, 1.5, order * 0.07)
 	registerPanel(b)
@@ -521,6 +618,7 @@ local function addButton(parent, text, callback)
 	b.TextColor3 = Color3.new(1, 1, 1)
 	b.LayoutOrder = nextOrder()
 	b.Parent = parent
+	table.insert(searchItems, { name = string.lower(text), obj = b, origParent = parent, origOrder = b.LayoutOrder })
 	corner(b, 10)
 	addStroke(b, 1.5, order * 0.07)
 	registerPanel(b)
@@ -537,6 +635,7 @@ local function addSlider(parent, scrollFrame, labelText, min, max, initial, onCh
 	row.BackgroundColor3 = Color3.fromRGB(26, 26, 36)
 	row.LayoutOrder = nextOrder()
 	row.Parent = parent
+	table.insert(searchItems, { name = string.lower(labelText), obj = row, origParent = parent, origOrder = row.LayoutOrder })
 	corner(row, 10)
 	addStroke(row, 1.5, order * 0.07)
 	registerPanel(row)
@@ -646,7 +745,7 @@ local function addSlider(parent, scrollFrame, labelText, min, max, initial, onCh
 		if i.UserInputType == Enum.UserInputType.MouseButton1 or i.UserInputType == Enum.UserInputType.Touch then
 			sliderReg._active = hit
 			dragInput = i
-			scrollFrame.ScrollingEnabled = false
+			if row.Parent and row.Parent:IsA("ScrollingFrame") then row.Parent.ScrollingEnabled = false end
 			setFromX(i.Position.X)
 		end
 	end)
@@ -659,7 +758,7 @@ local function addSlider(parent, scrollFrame, labelText, min, max, initial, onCh
 		if sliderReg._active == hit and (i == dragInput or i.UserInputType == Enum.UserInputType.MouseButton1) then
 			sliderReg._active = nil
 			dragInput = nil
-			scrollFrame.ScrollingEnabled = true
+			if row.Parent and row.Parent:IsA("ScrollingFrame") then row.Parent.ScrollingEnabled = true end
 		end
 	end)
 end
