@@ -1113,6 +1113,100 @@ attachToggle = addToggle(tA, "Attach Bawah Tanah", function(on)
 	end
 end)
 addSlider(tA, tA, "Kedalaman Tanah", 1, 100, tpDepth, function(v) tpDepth = v end, " st", 500)
+do
+	addHeader(tA, "FOLLOW, ORBIT & AIM")
+	local followOn, orbitOn, aimLockOn = false, false, false
+	local orbitDist, orbitSpeed, orbitAngle = 6, 4, 0
+
+	ext.followT = addToggle(tA, "Auto Follow Target", function(on)
+		followOn = on
+		if on then
+			if not (tpTarget and tpTarget.Parent and tpTarget.Character) then
+				toast("Pilih 1 target dulu di daftar kanan!")
+				ext.followT.set(false)
+				return
+			end
+			if orbitOn and ext.orbitT then ext.orbitT.set(false) end
+			if attachOn and attachToggle then attachToggle.set(false) end
+			toast("Mengikuti " .. tpTarget.DisplayName)
+		end
+	end)
+
+	ext.orbitT = addToggle(tA, "Orbit Target", function(on)
+		orbitOn = on
+		if on then
+			if not (tpTarget and tpTarget.Parent and tpTarget.Character) then
+				toast("Pilih 1 target dulu di daftar kanan!")
+				ext.orbitT.set(false)
+				return
+			end
+			if followOn and ext.followT then ext.followT.set(false) end
+			if attachOn and attachToggle then attachToggle.set(false) end
+			toast("Mengorbit " .. tpTarget.DisplayName)
+		end
+	end)
+
+	addSlider(tA, tA, "Jarak Follow/Orbit", 2, 30, orbitDist, function(v) orbitDist = v end, " st", 100)
+	addSlider(tA, tA, "Kecepatan Orbit", 1, 15, orbitSpeed, function(v) orbitSpeed = v end, "", 50)
+
+	ext.aimT = addToggle(tA, "Aim Lock Kamera", function(on)
+		aimLockOn = on
+		if on then
+			if not (tpTarget and tpTarget.Parent and tpTarget.Character) then
+				toast("Pilih 1 target dulu di daftar kanan!")
+				ext.aimT.set(false)
+				return
+			end
+			if freecamOn and freecamToggle then freecamToggle.set(false) end
+			toast("Aim Lock: " .. tpTarget.DisplayName)
+		end
+	end)
+
+	RunService.Heartbeat:Connect(function(dt)
+		if not (followOn or orbitOn) then return end
+		if not (tpTarget and tpTarget.Parent) then
+			if followOn and ext.followT then ext.followT.set(false) end
+			if orbitOn and ext.orbitT then ext.orbitT.set(false) end
+			return
+		end
+		local _, root, hum = getChar()
+		local tChar = tpTarget.Character
+		local tr = tChar and tChar:FindFirstChild("HumanoidRootPart")
+		local th = tChar and tChar:FindFirstChildOfClass("Humanoid")
+		if not (root and hum and tr and th and th.Health > 0) then return end
+
+		if followOn then
+			local goalPos = (tr.CFrame * CFrame.new(0, 0, orbitDist)).Position
+			if (root.Position - goalPos).Magnitude > 22 then
+				root.AssemblyLinearVelocity = Vector3.zero
+				root.CFrame = CFrame.new(goalPos, tr.Position)
+			else
+				hum:MoveTo(goalPos)
+			end
+		elseif orbitOn then
+			orbitAngle = (orbitAngle + orbitSpeed * dt) % (math.pi * 2)
+			local offset = Vector3.new(math.cos(orbitAngle) * orbitDist, 0, math.sin(orbitAngle) * orbitDist)
+			local pos = tr.Position + offset
+			root.AssemblyLinearVelocity = Vector3.zero
+			root.AssemblyAngularVelocity = Vector3.zero
+			root.CFrame = CFrame.lookAt(pos, Vector3.new(tr.Position.X, pos.Y, tr.Position.Z))
+		end
+	end)
+
+	RunService.RenderStepped:Connect(function()
+		if not aimLockOn or freecamOn then return end
+		if not (tpTarget and tpTarget.Parent) then
+			if ext.aimT then ext.aimT.set(false) end
+			return
+		end
+		local tChar = tpTarget.Character
+		local aimPart = tChar and (tChar:FindFirstChild("HumanoidRootPart") or tChar:FindFirstChild("Head"))
+		local th = tChar and tChar:FindFirstChildOfClass("Humanoid")
+		if aimPart and th and th.Health > 0 then
+			camera.CFrame = CFrame.lookAt(camera.CFrame.Position, aimPart.Position)
+		end
+	end)
+end
 
 RunService.Heartbeat:Connect(function()
 	if not spectateOn then return end
@@ -2370,6 +2464,9 @@ do
 	addPopup(pA, "Speed Up", "SPEED", function() speedToggle.set(not speedToggle.on) end, speedToggle)
 	addPopup(pA, "Attach Tanah", "ATTACH", function() attachToggle.set(not attachToggle.on) end, attachToggle)
 	addPopup(pA, "Spectate", "SPEC", function() spectateToggle.set(not spectateToggle.on) end, spectateToggle)
+	addPopup(pA, "Aim Lock", "AIM", function() ext.aimT.set(not ext.aimT.on) end, ext.aimT)
+	addPopup(pA, "Auto Follow", "FOLLOW", function() ext.followT.set(not ext.followT.on) end, ext.followT)
+	addPopup(pA, "Orbit Target", "ORBIT", function() ext.orbitT.set(not ext.orbitT.on) end, ext.orbitT)
 	addPopup(pA, "Freecam", "FREE", function() freecamToggle.set(not freecamToggle.on) end, freecamToggle)
 	addPopup(pA, "3rd Person", "3RD", function() ext.f3T.set(not ext.f3T.on) end, ext.f3T)
 	addPopup(pA, "1st Person", "1ST", function() ext.f1T.set(not ext.f1T.on) end, ext.f1T)
@@ -3392,7 +3489,7 @@ track(player.CharacterAdded:Connect(function()
 end))
 
 unloadHub = function()
-	for _, t in ipairs({ comboToggle, flyToggle, noclipToggle, ext.swimT, ext.afT, ext.avT, airToggle, infJumpToggle, speedToggle, attachToggle, spectateToggle, freecamToggle, ext.f3T, ext.f1T, darkToggle, espToggle, targetEspToggle, hbToggle, avatarToggle, skelToggle, gfxToggle, xToggle }) do
+	for _, t in ipairs({ comboToggle, flyToggle, noclipToggle, ext.swimT, ext.afT, ext.avT, airToggle, infJumpToggle, speedToggle, attachToggle, spectateToggle, ext.followT, ext.orbitT, ext.aimT, freecamToggle, ext.f3T, ext.f1T, darkToggle, espToggle, targetEspToggle, hbToggle, avatarToggle, skelToggle, gfxToggle, xToggle }) do
 		if t and t.on then pcall(t.set, false) end
 	end
 	tintTarget = 1
