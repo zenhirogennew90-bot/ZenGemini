@@ -2929,6 +2929,8 @@ end
 pcall(function() getgenv().ZeFeraUnload = unloadHub end)
 
 setOpen(true)
+toast("Update sistem terbaru berhasil dimuat!")
+
 
 end, function(e) return debug.traceback(tostring(e), 2) end)
 
