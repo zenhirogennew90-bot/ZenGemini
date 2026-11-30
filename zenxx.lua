@@ -178,9 +178,10 @@ header.Active = true
 header.Parent = main
 
 local title = Instance.new("TextLabel")
-title.Size = UDim2.fromOffset(132, 40)
+title.Size = UDim2.fromOffset(148, 40)
 title.Position = UDim2.fromOffset(12, 0)
-title.Text = "ZEFERA HUB v4.7 fix"
+title.BackgroundTransparency = 1
+title.Text = "ZEFERA HUB v4.7 fix2"
 title.Font = Enum.Font.GothamBlack
 title.TextSize = 14
 title.TextColor3 = Color3.new(1, 1, 1)
@@ -190,7 +191,7 @@ local titleGrad = Instance.new("UIGradient", title)
 
 local waBtn = Instance.new("TextButton")
 waBtn.Size = UDim2.fromOffset(36, 24)
-waBtn.Position = UDim2.fromOffset(146, 8)
+waBtn.Position = UDim2.fromOffset(162, 8)
 waBtn.BackgroundColor3 = Color3.fromRGB(30, 110, 65)
 waBtn.Text = "WA"
 waBtn.Font = Enum.Font.GothamBold
@@ -210,8 +211,8 @@ waBtn.MouseButton1Click:Connect(function()
 end)
 
 local waNote = Instance.new("TextLabel")
-waNote.Size = UDim2.new(1, -352, 0, 24)
-waNote.Position = UDim2.fromOffset(188, 8)
+waNote.Size = UDim2.new(1, -368, 0, 24)
+waNote.Position = UDim2.fromOffset(204, 8)
 waNote.BackgroundTransparency = 1
 waNote.Text = "Lapor Bug & Saran Fitur Baru"
 waNote.Font = Enum.Font.GothamBold
