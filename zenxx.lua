@@ -4210,11 +4210,11 @@ do
 	toLayer2Btn.Name = "Layer2SwitchBtn"
 	toLayer2Btn.Size = UDim2.fromOffset(74, 24)
 	toLayer2Btn.Position = UDim2.fromOffset(108, 5)
-	toLayer2Btn.BackgroundColor3 = Color3.fromRGB(45, 65, 125)
+	toLayer2Btn.BackgroundColor3 = Color3.fromRGB(28, 30, 44)
 	toLayer2Btn.Text = "LAYAR 2"
-	toLayer2Btn.Font = Enum.Font.GothamBlack
+	toLayer2Btn.Font = Enum.Font.GothamBold
 	toLayer2Btn.TextSize = 10.5
-	toLayer2Btn.TextColor3 = Color3.fromRGB(175, 225, 255)
+	toLayer2Btn.TextColor3 = Color3.fromRGB(210, 225, 255)
 	toLayer2Btn.Parent = ext.footer
 	corner(toLayer2Btn, 8)
 	addStroke(toLayer2Btn, 1.3, 0.25)
@@ -4237,7 +4237,7 @@ do
 	main2.Visible = false
 	main2.Parent = gui
 	corner(main2, 14)
-	addStroke(main2, 2.5, 0.5)
+	addStroke(main2, 2.5, 0)
 	registerPanel(main2)
 	ext.main2 = main2
 
@@ -4255,9 +4255,14 @@ do
 	title2.Text = "ZEFERA HUB • LAYAR 2"
 	title2.Font = Enum.Font.GothamBlack
 	title2.TextSize = 14
-	title2.TextColor3 = Color3.fromRGB(140, 210, 255)
+	title2.TextColor3 = Color3.new(1, 1, 1)
 	title2.TextXAlignment = Enum.TextXAlignment.Left
 	title2.Parent = header2
+	local titleGrad2 = Instance.new("UIGradient", title2)
+	RunService.RenderStepped:Connect(function()
+		titleGrad2.Color = titleGrad.Color
+		titleGrad2.Rotation = titleGrad.Rotation
+	end)
 
 	local closeBtn2 = Instance.new("TextButton")
 	closeBtn2.Size = UDim2.fromOffset(28, 28)
@@ -4370,11 +4375,11 @@ do
 	toLayer1Btn.Name = "Layer1SwitchBtn"
 	toLayer1Btn.Size = UDim2.fromOffset(74, 24)
 	toLayer1Btn.Position = UDim2.fromOffset(108, 5)
-	toLayer1Btn.BackgroundColor3 = Color3.fromRGB(45, 65, 125)
+	toLayer1Btn.BackgroundColor3 = Color3.fromRGB(28, 30, 44)
 	toLayer1Btn.Text = "LAYAR 1"
-	toLayer1Btn.Font = Enum.Font.GothamBlack
+	toLayer1Btn.Font = Enum.Font.GothamBold
 	toLayer1Btn.TextSize = 10.5
-	toLayer1Btn.TextColor3 = Color3.fromRGB(175, 225, 255)
+	toLayer1Btn.TextColor3 = Color3.fromRGB(210, 225, 255)
 	toLayer1Btn.Parent = footer2
 	corner(toLayer1Btn, 8)
 	addStroke(toLayer1Btn, 1.3, 0.25)
@@ -4569,6 +4574,167 @@ do
 			root.CFrame = root.CFrame * CFrame.Angles(0, math.rad(spinSpeed * 60 * dt), 0)
 		end
 	end)
+
+	-- TAB 2 DI LAYAR KE-2: INTERAKSI
+	local iA, iB = ext.addTab2("INTERAKSI")
+
+	addHeader(iA, "INTERAKSI MAP")
+	local instantPromptOn = false
+	local savedPrompts = setmetatable({}, { __mode = "k" })
+	local promptConn = nil
+
+	ext.promptT = addToggle(iA, "Instant Interaksi (0s)", function(on)
+		instantPromptOn = on
+		if on then
+			for _, d in ipairs(workspace:GetDescendants()) do
+				if d:IsA("ProximityPrompt") then
+					if savedPrompts[d] == nil then savedPrompts[d] = d.HoldDuration end
+					d.HoldDuration = 0
+				end
+			end
+			promptConn = workspace.DescendantAdded:Connect(function(d)
+				if instantPromptOn and d:IsA("ProximityPrompt") then
+					if savedPrompts[d] == nil then savedPrompts[d] = d.HoldDuration end
+					d.HoldDuration = 0
+				end
+			end)
+			toast("Instant Interaksi: AKTIF")
+		else
+			if promptConn then promptConn:Disconnect() promptConn = nil end
+			for p, dur in pairs(savedPrompts) do
+				if p and p.Parent then pcall(function() p.HoldDuration = dur end) end
+			end
+			table.clear(savedPrompts)
+			toast("Instant Interaksi: MATI")
+		end
+	end)
+
+	local autoClickOn = false
+	local clickRate = 8
+	ext.autoClickT = addToggle(iA, "Auto Tap / Klik", function(on)
+		autoClickOn = on
+		toast(on and "Auto Tap: AKTIF" or "Auto Tap: MATI")
+	end)
+
+	addSlider(iA, iA, "Kecepatan Tap", 1, 20, clickRate, function(v)
+		clickRate = v
+	end, "/dtk", 50)
+
+	do
+		local VIM = pcall(function() return game:GetService("VirtualInputManager") end) and game:GetService("VirtualInputManager") or nil
+		local VU = game:GetService("VirtualUser")
+		local clickAcc = 0
+		RunService.Heartbeat:Connect(function(dt)
+			if not autoClickOn then return end
+			clickAcc += dt
+			if clickAcc >= (1 / math.max(1, clickRate)) then
+				clickAcc = 0
+				pcall(function()
+					local cx, cy = camera.ViewportSize.X * 0.5, camera.ViewportSize.Y * 0.5
+					if VIM then
+						VIM:SendMouseButtonEvent(cx, cy, 0, true, game, 1)
+						VIM:SendMouseButtonEvent(cx, cy, 0, false, game, 1)
+					else
+						VU:Button1Down(Vector2.new(cx, cy), camera.CFrame)
+						VU:Button1Up(Vector2.new(cx, cy), camera.CFrame)
+					end
+				end)
+			end
+		end)
+	end
+
+	local grabToolOn = false
+	ext.grabToolT = addToggle(iA, "Auto Ambil Tool", function(on)
+		grabToolOn = on
+		toast(on and "Auto Ambil Tool: AKTIF" or "Auto Ambil Tool: MATI")
+	end)
+
+	RunService.Heartbeat:Connect(function()
+		if not grabToolOn then return end
+		local char, root, hum = getChar()
+		if not (char and root and hum and hum.Health > 0) then return end
+		for _, obj in ipairs(workspace:GetChildren()) do
+			if obj:IsA("Tool") then
+				local handle = obj:FindFirstChild("Handle")
+				if handle and handle:IsA("BasePart") and (handle.Position - root.Position).Magnitude <= 35 then
+					pcall(function() hum:EquipTool(obj) end)
+				end
+			end
+		end
+	end)
+
+	addHeader(iB, "KAMERA & GAYA")
+	local fovOn = false
+	local customFov = 90
+	local origFov = camera.FieldOfView
+
+	ext.fovT = addToggle(iB, "Custom FOV", function(on)
+		fovOn = on
+		if on then
+			origFov = camera.FieldOfView
+			camera.FieldOfView = customFov
+		else
+			camera.FieldOfView = origFov
+		end
+	end)
+
+	addSlider(iB, iB, "Sudut FOV", 70, 120, customFov, function(v)
+		customFov = v
+		if fovOn then camera.FieldOfView = customFov end
+	end, "°")
+
+	RunService.RenderStepped:Connect(function()
+		if fovOn and math.abs(camera.FieldOfView - customFov) > 0.2 then
+			camera.FieldOfView = customFov
+		end
+	end)
+
+	local fakeStyleOn = false
+	local savedBodyParts = {}
+	local function applyFakeStyle(char, state)
+		if not char then return end
+		local targetsPart = { "Head", "RightUpperLeg", "RightLowerLeg", "RightFoot", "Right Leg" }
+		for _, name in ipairs(targetsPart) do
+			local p = char:FindFirstChild(name)
+			if p and p:IsA("BasePart") then
+				if state then
+					if savedBodyParts[p] == nil then savedBodyParts[p] = p.Transparency end
+					p.Transparency = 1
+				elseif savedBodyParts[p] ~= nil then
+					p.Transparency = savedBodyParts[p]
+					savedBodyParts[p] = nil
+				end
+			end
+		end
+		local head = char:FindFirstChild("Head")
+		if head then
+			for _, d in ipairs(head:GetChildren()) do
+				if d:IsA("Decal") then
+					if state then
+						if savedBodyParts[d] == nil then savedBodyParts[d] = d.Transparency end
+						d.Transparency = 1
+					elseif savedBodyParts[d] ~= nil then
+						d.Transparency = savedBodyParts[d]
+						savedBodyParts[d] = nil
+					end
+				end
+			end
+		end
+	end
+
+	ext.fakeStyleT = addToggle(iB, "Headless & Korblox", function(on)
+		fakeStyleOn = on
+		local char = getChar()
+		if char then applyFakeStyle(char, on) end
+		toast(on and "Headless & Korblox: AKTIF" or "Headless & Korblox: MATI")
+	end)
+
+	track(player.CharacterAdded:Connect(function(char)
+		if fakeStyleOn then
+			task.wait(0.3)
+			applyFakeStyle(char, true)
+		end
+	end))
 end
 
 ----------------------------------------------------------------
@@ -4707,7 +4873,7 @@ end
 
 unloadHub = function()
 
-	for _, t in ipairs({ comboToggle, flyToggle, noclipToggle, ext.swimT, ext.parachuteT, ext.afT, ext.avT, ext.blastT, airToggle, infJumpToggle, speedToggle, attachToggle, spectateToggle, ext.followT, ext.orbitT, ext.aimT, ext.flingT, ext.f3T, ext.f1T, darkToggle, ext.timeT, espToggle, targetEspToggle, ext.tracerT, ext.tracerOnlyT, hbToggle, avatarToggle, skelToggle, gfxToggle, xToggle, ext.cleanT }) do
+	for _, t in ipairs({ comboToggle, flyToggle, noclipToggle, ext.swimT, ext.parachuteT, ext.afT, ext.avT, ext.blastT, airToggle, infJumpToggle, speedToggle, attachToggle, spectateToggle, ext.followT, ext.orbitT, ext.aimT, ext.flingT, ext.f3T, ext.f1T, darkToggle, ext.timeT, espToggle, targetEspToggle, ext.tracerT, ext.tracerOnlyT, hbToggle, avatarToggle, skelToggle, gfxToggle, xToggle, ext.cleanT, ext.clickTpT, ext.respawnHereT, ext.antiAfkT, ext.spinT, ext.promptT, ext.autoClickT, ext.grabToolT, ext.fovT, ext.fakeStyleT }) do
 	if t and t.on then pcall(t.set, false) end
 	end
 	tintTarget = 1
