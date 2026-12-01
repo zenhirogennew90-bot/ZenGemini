@@ -181,7 +181,7 @@ local title = Instance.new("TextLabel")
 title.Size = UDim2.fromOffset(148, 40)
 title.Position = UDim2.fromOffset(12, 0)
 title.BackgroundTransparency = 1
-title.Text = "ZEFERA HUB v4.8"
+title.Text = "ZEFERA HUB v4.9"
 title.Font = Enum.Font.GothamBlack
 title.TextSize = 14
 title.TextColor3 = Color3.new(1, 1, 1)
@@ -1154,6 +1154,122 @@ do
 			end
 		end
 	end)
+end
+
+do
+	local ghostConn = nil
+	local jumpConn = nil
+	local ghostPart = nil
+	local ghostHl = nil
+	local originCF = nil
+	local ghostSpeed = 42
+
+	local function cleanupGhost()
+		if ghostConn then ghostConn:Disconnect() ghostConn = nil end
+		if jumpConn then jumpConn:Disconnect() jumpConn = nil end
+		if ghostHl then pcall(function() ghostHl:Destroy() end) ghostHl = nil end
+		if ghostPart then pcall(function() ghostPart:Destroy() end) ghostPart = nil end
+		local _, root, hum = getChar()
+		if root then
+			root.AssemblyLinearVelocity = Vector3.zero
+			root.AssemblyAngularVelocity = Vector3.zero
+			root.Anchored = false
+			if originCF then
+				root.CFrame = originCF
+			end
+		end
+		if hum then
+			workspace.CurrentCamera.CameraSubject = hum
+		end
+		originCF = nil
+	end
+
+	ext.ghostT = addToggle(gB, "Ghost Mode (Scout)", function(on)
+		ext.ghostMode = on
+		if not on then
+			cleanupGhost()
+			toast("Ghost Mode: MATI (Kembali ke tubuh)")
+			return
+		end
+
+		local char, root, hum = getChar()
+		if not (char and root and hum) then
+			ext.ghostMode = false
+			toast("Karakter tidak ditemukan!")
+			return
+		end
+
+		originCF = root.CFrame
+		root.AssemblyLinearVelocity = Vector3.zero
+		root.AssemblyAngularVelocity = Vector3.zero
+		root.Anchored = true
+
+		ghostPart = Instance.new("Part")
+		ghostPart.Name = "ZF_GhostScout"
+		ghostPart.Size = Vector3.new(2, 3, 1.5)
+		ghostPart.CFrame = originCF
+		ghostPart.Anchored = true
+		ghostPart.CanCollide = false
+		ghostPart.CanTouch = false
+		ghostPart.CanQuery = false
+		ghostPart.Material = Enum.Material.Neon
+		ghostPart.Color = Color3.fromRGB(90, 210, 255)
+		ghostPart.Transparency = 0.45
+		ghostPart.Parent = workspace
+
+		ghostHl = Instance.new("Highlight")
+		ghostHl.FillColor = Color3.fromRGB(90, 210, 255)
+		ghostHl.OutlineColor = Color3.fromRGB(255, 255, 255)
+		ghostHl.FillTransparency = 0.5
+		ghostHl.Parent = ghostPart
+
+		workspace.CurrentCamera.CameraSubject = ghostPart
+
+		local ascending = false
+		jumpConn = game:GetService("UserInputService").JumpRequest:Connect(function()
+			if ext.ghostMode then
+				ascending = true
+				task.delay(0.18, function() ascending = false end)
+			end
+		end)
+
+		ghostConn = RunService.RenderStepped:Connect(function(dt)
+			if not (ext.ghostMode and ghostPart and hum) then return end
+			local moveDir = hum.MoveDirection
+			local cam = workspace.CurrentCamera
+			local moveVec = Vector3.zero
+
+			if moveDir.Magnitude > 0.05 then
+				local camLook = cam.CFrame.LookVector
+				local flatLook = Vector3.new(camLook.X, 0, camLook.Z)
+				if flatLook.Magnitude > 0.01 then
+					local forwardDot = moveDir:Dot(flatLook.Unit)
+					moveVec = moveDir + Vector3.new(0, camLook.Y * forwardDot, 0)
+				else
+					moveVec = moveDir
+				end
+			end
+
+			if ascending or hum.Jump then
+				moveVec = moveVec + Vector3.new(0, 1, 0)
+			end
+
+			if moveVec.Magnitude > 0.01 then
+				local yaw = math.atan2(-cam.CFrame.LookVector.X, -cam.CFrame.LookVector.Z)
+				local nextPos = ghostPart.Position + (moveVec.Unit * ghostSpeed * dt)
+				ghostPart.CFrame = CFrame.new(nextPos) * CFrame.Angles(0, yaw, 0)
+			end
+		end)
+
+		toast("Ghost Mode: AKTIF (Analog & Lompat untuk gerak)")
+	end)
+
+	track(player.CharacterAdded:Connect(function()
+		if ext.ghostMode then
+			ext.ghostMode = false
+			cleanupGhost()
+		end
+	end))
 end
 
 do
@@ -3936,4 +4052,4 @@ if not __ok then
 			Duration = 10,
 		})
      end)
-	end
+	endend
