@@ -631,7 +631,7 @@ local function addSlider(parent, scrollFrame, labelText, min, max, initial, onCh
 	suffix = suffix or ""
 
 	local row = Instance.new("Frame")
-	row.Size = UDim2.new(1, 0, 0, 52)
+	row.Size = UDim2.new(1, 0, 0, 44)
 	row.BackgroundColor3 = Color3.fromRGB(26, 26, 36)
 	row.LayoutOrder = nextOrder()
 	row.Parent = parent
@@ -641,18 +641,19 @@ local function addSlider(parent, scrollFrame, labelText, min, max, initial, onCh
 	registerPanel(row)
 
 	local label = Instance.new("TextLabel")
-	label.Size = UDim2.new(1, -20, 0, 22)
-	label.Position = UDim2.fromOffset(10, 3)
+	label.Size = UDim2.new(0.42, -8, 1, 0)
+	label.Position = UDim2.fromOffset(10, 0)
 	label.BackgroundTransparency = 1
 	label.Font = Enum.Font.GothamBold
-	label.TextSize = 13
+	label.TextSize = 11.5
+	label.TextWrapped = true
 	label.TextColor3 = Color3.new(1, 1, 1)
 	label.TextXAlignment = Enum.TextXAlignment.Left
 	label.Parent = row
 
 	local hit = Instance.new("Frame")
-	hit.Size = UDim2.new(1, -24, 0, 26)
-	hit.Position = UDim2.fromOffset(12, 23)
+	hit.Size = UDim2.new(0.58, -14, 0, 24)
+	hit.Position = UDim2.new(0.42, 4, 0.5, -12)
 	hit.BackgroundTransparency = 1
 	hit.Active = true
 	hit.Parent = row
@@ -686,13 +687,13 @@ local function addSlider(parent, scrollFrame, labelText, min, max, initial, onCh
 
 	local box
 	if typeMax then
-		label.Size = UDim2.new(1, -84, 0, 22)
+		hit.Position = UDim2.new(0.42, 4, 1, -24)
 		box = Instance.new("TextBox")
-		box.Size = UDim2.fromOffset(56, 20)
-		box.Position = UDim2.new(1, -66, 0, 4)
+		box.Size = UDim2.fromOffset(48, 18)
+		box.Position = UDim2.new(1, -56, 0, 3)
 		box.BackgroundColor3 = Color3.fromRGB(14, 14, 20)
 		box.Font = Enum.Font.GothamBold
-		box.TextSize = 12
+		box.TextSize = 11
 		box.TextColor3 = Color3.new(1, 1, 1)
 		box.ClearTextOnFocus = true
 		box.Text = tostring(value)
@@ -2249,7 +2250,7 @@ do
 		end
 		table.sort(list, function(a, b) return string.lower(a.DisplayName) < string.lower(b.DisplayName) end)
 		if #list == 0 then listLabel(resultsFrame, "Tidak ada hasil") end
-		for i = 1, math.min(#list, 6) do
+		for i = 1, #list do
 			local plr = list[i]
 			local color = isTarget(plr) and Color3.fromRGB(40, 100, 60) or Color3.fromRGB(26, 26, 36)
 			listButton(resultsFrame, plr.DisplayName .. " (@" .. plr.Name .. ")", color, function()
