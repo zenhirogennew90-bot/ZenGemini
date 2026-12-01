@@ -1264,6 +1264,20 @@ do
 		toast("Ghost Mode: AKTIF (Analog & Lompat untuk gerak)")
 	end)
 
+	ext.tpToGhost = function()
+		if not (ext.ghostMode and ghostPart and ext.ghostT) then
+			toast("Aktifkan Ghost Mode dulu!")
+			return
+		end
+		originCF = ghostPart.CFrame
+		ext.ghostT.set(false)
+		toast("TP ke posisi Ghost!")
+	end
+
+	addButton(gB, "TP ke Lokasi Ghost", function()
+		if ext.tpToGhost then ext.tpToGhost() end
+	end)
+
 	track(player.CharacterAdded:Connect(function()
 		if ext.ghostMode then
 			ext.ghostMode = false
@@ -3012,6 +3026,9 @@ do
 	addHeader(pB, "TOMBOL AKSI")
 	addPopup(pB, "TP Acak", "TP", tpRandom)
 	addPopup(pB, "Bunuh Diri", "DEAD", doSuicide)
+	addPopup(pB, "TP Ghost", "TPG", function()
+	if ext.tpToGhost then ext.tpToGhost() end
+	end)
 	addNote(pB, "Nyalakan 'Popup ...' untuk memunculkan tombol melayang. Geser untuk memindahkan. Kunci posisinya lewat 'Kunci Pop-up' di tab POPUP.")
 end
 
