@@ -4741,6 +4741,240 @@ do
 	end))
 end
 
+-- TAB 3 DI LAYAR KE-2: REMOTE SPY (Blok Mandiri)
+do
+	local spA, spB = ext.addTab2("REMOTE SPY")
+	local spyOn = false
+	local blockSelectedOn = false
+	local filterText = ""
+	local selectedRemote = nil
+	local selectedName = "-"
+	local spyLogs = {}
+	local spyHooked = false
+
+	local ignoreNames = {
+		CharacterSoundEvent = true,
+		DefaultServerSoundEvent = true,
+		SetCameraState = true,
+		LookDir = true,
+		UpdateMouse = true,
+	}
+
+	local function getInstPath(inst)
+		if not inst then return "nil" end
+		if inst == game then return "game" end
+		local parts = {}
+		local cur = inst
+		while cur and cur ~= game do
+			local name = cur.Name
+			if cur.Parent == game then
+				table.insert(parts, 1, 'game:GetService("' .. cur.ClassName .. '")')
+			elseif name:match("^[%a_][%w_]*$") then
+				table.insert(parts, 1, "." .. name)
+			else
+				table.insert(parts, 1, string.format("[%q]", name))
+			end
+			cur = cur.Parent
+		end
+		return table.concat(parts, "")
+	end
+
+	local function serVal(v, depth)
+		depth = depth or 0
+		if depth > 2 then return '"..."' end
+		local t = typeof(v)
+		if t == "string" then
+			return string.format("%q", v)
+		elseif t == "number" or t == "boolean" then
+			return tostring(v)
+		elseif t == "Instance" then
+			return getInstPath(v)
+		elseif t == "Vector3" then
+			return string.format("Vector3.new(%.2f, %.2f, %.2f)", v.X, v.Y, v.Z)
+		elseif t == "CFrame" then
+			local c = { v:GetComponents() }
+			return string.format("CFrame.new(%.2f, %.2f, %.2f)", c[1], c[2], c[3])
+		elseif t == "Color3" then
+			return string.format("Color3.fromRGB(%d, %d, %d)", math.floor(v.R * 255), math.floor(v.G * 255), math.floor(v.B * 255))
+		elseif t == "table" then
+			local out, n = {}, 0
+			for k, val in pairs(v) do
+				n += 1
+				if n > 5 then table.insert(out, "...") break end
+				local ks = (type(k) == "string" and k:match("^[%a_][%w_]*$")) and (k .. " = ") or ("[" .. serVal(k, depth + 1) .. "] = ")
+				table.insert(out, ks .. serVal(val, depth + 1))
+			end
+			return "{" .. table.concat(out, ", ") .. "}"
+		end
+		return tostring(v)
+	end
+
+	local function buildCallCode(rem, method, args)
+		local argStrs = {}
+		for i = 1, #args do
+			argStrs[i] = serVal(args[i], 0)
+		end
+		return string.format("%s:%s(%s)", getInstPath(rem), method, table.concat(argStrs, ", "))
+	end
+
+	addHeader(spA, "KONTROL SPY")
+	ext.spyT = addToggle(spA, "Aktifkan Remote Spy", function(on)
+		if on and not (hookmetamethod and getnamecallmethod and checkcaller) then
+			toast("Executor tidak mendukung Remote Spy!")
+			ext.spyT.set(false)
+			return
+		end
+		spyOn = on
+		if on and not spyHooked then
+			spyHooked = true
+			pcall(function()
+				local oldNc
+				oldNc = hookmetamethod(game, "__namecall", function(self, ...)
+					local method = getnamecallmethod()
+					if not checkcaller() and (method == "FireServer" or method == "InvokeServer") then
+						if blockSelectedOn and selectedRemote and self == selectedRemote then
+							return nil
+						end
+						if spyOn and typeof(self) == "Instance" and not ignoreNames[self.Name] then
+							local rn = self.Name
+							if filterText == "" or string.find(string.lower(rn), filterText, 1, true) then
+								local args = { ... }
+								task.defer(function()
+									if not spyOn then return end
+									local code = buildCallCode(self, method, args)
+									table.insert(spyLogs, 1, {
+										remote = self,
+										name = rn,
+										method = method,
+										argc = #args,
+										code = code,
+									})
+									if #spyLogs > 12 then table.remove(spyLogs) end
+									if ext.refreshSpyList then ext.refreshSpyList() end
+								end)
+							end
+						end
+					end
+					return oldNc(self, ...)
+				end)
+			end)
+		end
+		toast(on and "Remote Spy: AKTIF" or "Remote Spy: MATI")
+	end)
+
+	local filterBox = Instance.new("TextBox")
+	filterBox.Size = UDim2.new(1, 0, 0, 32)
+	filterBox.BackgroundColor3 = Color3.fromRGB(26, 26, 36)
+	filterBox.Font = Enum.Font.GothamBold
+	filterBox.TextSize = 12
+	filterBox.TextColor3 = Color3.new(1, 1, 1)
+	filterBox.PlaceholderText = "Filter nama remote..."
+	filterBox.PlaceholderColor3 = Color3.fromRGB(130, 130, 150)
+	filterBox.Text = ""
+	filterBox.ClearTextOnFocus = false
+	filterBox.LayoutOrder = nextOrder()
+	filterBox.Parent = spA
+	corner(filterBox, 10)
+	addStroke(filterBox, 1.5, 0.25)
+	registerPanel(filterBox)
+
+	filterBox:GetPropertyChangedSignal("Text"):Connect(function()
+		filterText = string.lower((filterBox.Text:gsub("^%s+", ""):gsub("%s+$", "")))
+	end)
+
+	local selInfo = Instance.new("TextLabel")
+	selInfo.Size = UDim2.new(1, 0, 0, 26)
+	selInfo.BackgroundTransparency = 1
+	selInfo.Text = "Terpilih: -"
+	selInfo.Font = Enum.Font.GothamBold
+	selInfo.TextSize = 11
+	selInfo.TextColor3 = Color3.fromRGB(160, 215, 255)
+	selInfo.TextXAlignment = Enum.TextXAlignment.Left
+	selInfo.TextTruncate = Enum.TextTruncate.AtEnd
+	selInfo.LayoutOrder = nextOrder()
+	selInfo.Parent = spA
+
+	ext.spyBlockT = addToggle(spA, "Blokir Remote Terpilih", function(on)
+		if on and not selectedRemote then
+			toast("Ketuk 1 remote di daftar kanan dulu!")
+			ext.spyBlockT.set(false)
+			return
+		end
+		blockSelectedOn = on
+		toast(on and ("Memblokir: " .. selectedName) or "Blokir remote dimatikan")
+	end)
+
+	addButton(spA, "Hapus Log Spy", function()
+		table.clear(spyLogs)
+		selectedRemote = nil
+		selectedName = "-"
+		selInfo.Text = "Terpilih: -"
+		if blockSelectedOn and ext.spyBlockT then ext.spyBlockT.set(false) end
+		if ext.refreshSpyList then ext.refreshSpyList() end
+		toast("Log Remote Spy dibersihkan")
+	end)
+
+	addHeader(spB, "LOG REMOTE (KETUK = SALIN)")
+	local logFrame = Instance.new("Frame")
+	logFrame.Size = UDim2.new(1, 0, 0, 0)
+	logFrame.AutomaticSize = Enum.AutomaticSize.Y
+	logFrame.BackgroundTransparency = 1
+	logFrame.LayoutOrder = nextOrder()
+	logFrame.Parent = spB
+
+	local logLayout = Instance.new("UIListLayout", logFrame)
+	logLayout.Padding = UDim.new(0, 5)
+	logLayout.SortOrder = Enum.SortOrder.LayoutOrder
+
+	ext.refreshSpyList = function()
+		for _, c in ipairs(logFrame:GetChildren()) do
+			if c:IsA("GuiObject") then c:Destroy() end
+		end
+		if #spyLogs == 0 then
+			local empty = Instance.new("TextLabel")
+			empty.Size = UDim2.new(1, 0, 0, 24)
+			empty.BackgroundTransparency = 1
+			empty.Text = "Belum ada remote tertangkap..."
+			empty.Font = Enum.Font.GothamMedium
+			empty.TextSize = 11
+			empty.TextColor3 = Color3.fromRGB(140, 145, 170)
+			empty.TextXAlignment = Enum.TextXAlignment.Left
+			empty.Parent = logFrame
+			return
+		end
+		for idx, item in ipairs(spyLogs) do
+			local tag = (item.method == "FireServer") and "[E]" or "[F]"
+			local b = Instance.new("TextButton")
+			b.Size = UDim2.new(1, 0, 0, 30)
+			b.LayoutOrder = idx
+			b.BackgroundColor3 = (selectedRemote == item.remote) and Color3.fromRGB(50, 90, 170) or Color3.fromRGB(26, 26, 36)
+			b.Text = string.format("%s %s (%d arg)", tag, item.name, item.argc)
+			b.Font = Enum.Font.GothamBold
+			b.TextSize = 11.5
+			b.TextColor3 = (item.method == "FireServer") and Color3.fromRGB(255, 225, 110) or Color3.fromRGB(130, 215, 255)
+			b.TextTruncate = Enum.TextTruncate.AtEnd
+			b.Parent = logFrame
+			corner(b, 8)
+			registerPanel(b)
+
+			b.MouseButton1Click:Connect(function()
+				selectedRemote = item.remote
+				selectedName = item.name
+				selInfo.Text = "Terpilih: " .. item.name
+				local copyFn = setclipboard or toclipboard
+				if copyFn then
+					pcall(copyFn, item.code)
+					toast("Disalin: " .. item.name)
+				else
+					toast("Dipilih: " .. item.name)
+				end
+				ext.refreshSpyList()
+			end)
+		end
+	end
+	ext.refreshSpyList()
+end
+
 ----------------------------------------------------------------
 -- Respawn & Unload
 ----------------------------------------------------------------
@@ -4877,7 +5111,7 @@ end
 
 unloadHub = function()
 
-	for _, t in ipairs({ comboToggle, flyToggle, noclipToggle, ext.swimT, ext.parachuteT, ext.afT, ext.avT, ext.blastT, airToggle, infJumpToggle, speedToggle, attachToggle, spectateToggle, ext.followT, ext.orbitT, ext.aimT, ext.flingT, ext.f3T, ext.f1T, darkToggle, ext.timeT, espToggle, targetEspToggle, ext.tracerT, ext.tracerOnlyT, hbToggle, avatarToggle, skelToggle, gfxToggle, xToggle, ext.cleanT, ext.clickTpT, ext.respawnHereT, ext.antiAfkT, ext.spinT, ext.promptT, ext.autoClickT, ext.grabToolT, ext.fovT, ext.fakeStyleT }) do
+	for _, t in ipairs({ comboToggle, flyToggle, noclipToggle, ext.swimT, ext.parachuteT, ext.afT, ext.avT, ext.blastT, airToggle, infJumpToggle, speedToggle, attachToggle, spectateToggle, ext.followT, ext.orbitT, ext.aimT, ext.flingT, ext.f3T, ext.f1T, darkToggle, ext.timeT, espToggle, targetEspToggle, ext.tracerT, ext.tracerOnlyT, hbToggle, avatarToggle, skelToggle, gfxToggle, xToggle, ext.cleanT, ext.clickTpT, ext.respawnHereT, ext.antiAfkT, ext.spinT, ext.promptT, ext.autoClickT, ext.grabToolT, ext.fovT, ext.fakeStyleT, ext.spyT, ext.spyBlockT }) do
 	if t and t.on then pcall(t.set, false) end
 	end
 	tintTarget = 1
