@@ -4147,9 +4147,27 @@ track(player.CharacterAdded:Connect(function()
 end))
 
 do
-	local UserInputService = game:GetService("UserInputService")
-	local refSF, hostFrame = nil, nil
-	for _, v in ipairs(gui:GetDescendants()) do
+  local UserInputService = game:GetService("UserInputService")
+  local targetGui = gui
+  if not targetGui then
+    local roots = {game:GetService("CoreGui"), game:GetService("Players").LocalPlayer:FindFirstChild("PlayerGui")}
+    if type(gethui) == "function" then table.insert(roots, 1, gethui()) end
+    for _, root in ipairs(roots) do
+      if root then
+        for _, obj in ipairs(root:GetDescendants()) do
+          if obj:IsA("TextLabel") and tostring(obj.Text):find("ZEFERA HUB") then
+            targetGui = obj:FindFirstAncestorOfClass("ScreenGui")
+            break
+          end
+        end
+      end
+      if targetGui then break end
+    end
+  end
+  
+  local refSF, hostFrame = nil, nil
+  if targetGui then
+    for _, v in ipairs(targetGui:GetDescendants()) do
 		if v:IsA("ScrollingFrame") and v.Size.X.Scale >= 0.9 then
 			v.Position = UDim2.new(v.Position.X.Scale, v.Position.X.Offset + 26, v.Position.Y.Scale, v.Position.Y.Offset)
 			v.Size = UDim2.new(v.Size.X.Scale, v.Size.X.Offset - 26, v.Size.Y.Scale, v.Size.Y.Offset)
@@ -4159,6 +4177,7 @@ do
 			end
 		end
 	end
+  end
 
 	if refSF and hostFrame then
 		local scrollTrack = Instance.new("Frame")
