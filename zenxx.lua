@@ -3473,32 +3473,8 @@ do
 
 	-- Interaksi klik
 	-- Suara & animasi paruh bebek (multi-ID publik anti-blokir)
-	local quackIds = {
-		"rbxassetid://9114222845",
-		"rbxassetid://9114222045",
-		"rbxassetid://12222216",
-	}
-	local quackIdx = 1
-	local quackSound = Instance.new("Sound")
-	quackSound.Name = "ZeFeraDuckQuack"
-	quackSound.SoundId = quackIds[1]
-	quackSound.Volume = 2.5
-	quackSound.Parent = gui
-
 	local function playQuack(msg)
 		toast(msg or "Kwek! 🦆")
-		pcall(function()
-			if not quackSound.Parent then quackSound.Parent = gui end
-			if quackSound.TimeLength <= 0 then
-				quackIdx = (quackIdx % #quackIds) + 1
-				quackSound.SoundId = quackIds[quackIdx]
-			end
-			quackSound:Stop()
-			quackSound.TimePosition = 0
-			quackSound.PlaybackSpeed = (quackIdx == 3) and 1.35 or (math.random(96, 108) / 100)
-			quackSound:Play()
-		end)
-
 		TweenService:Create(duckBtn, TweenInfo.new(0.14, Enum.EasingStyle.Back, Enum.EasingDirection.Out), {
 			Size = UDim2.fromOffset(118, 108)
 		}):Play()
