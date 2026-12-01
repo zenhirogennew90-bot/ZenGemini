@@ -949,6 +949,30 @@ track(game:GetService("UserInputService").JumpRequest:Connect(function()
 	end
 end))
 
+do
+	local parachuteOn = false
+	local fallLimit = 14
+
+	ext.parachuteT = addToggle(gA, "Parachute", function(on)
+		parachuteOn = on
+		toast(on and "Parachute: AKTIF" or "Parachute: MATI")
+	end)
+
+	addSlider(gA, gA, "Kecepatan Jatuh", 4, 45, fallLimit, function(v)
+		fallLimit = v
+	end, " st", 120)
+
+	RunService.Heartbeat:Connect(function()
+		if not parachuteOn or flying or airwalk or ext.swim then return end
+		local _, root = getChar()
+		if not root then return end
+		local vel = root.AssemblyLinearVelocity
+		if vel.Y < -fallLimit then
+			root.AssemblyLinearVelocity = Vector3.new(vel.X, -fallLimit, vel.Z)
+		end
+	end)
+end
+
 addHeader(gB, "MOVEMENT+")
 
 local suicideArmed = false
@@ -1566,6 +1590,73 @@ do
 			camera.CFrame = CFrame.lookAt(camera.CFrame.Position, aimPart.Position)
 		end
 	end)
+
+	do
+		local flingOn = false
+		local savedFlingCF = nil
+
+		local function stopFling()
+			flingOn = false
+			local _, root, hum = getChar()
+			if root then
+				root.AssemblyLinearVelocity = Vector3.zero
+				root.AssemblyAngularVelocity = Vector3.zero
+				if savedFlingCF then
+					root.CFrame = savedFlingCF
+				end
+			end
+			if hum then
+				hum.PlatformStand = false
+			end
+			savedFlingCF = nil
+		end
+
+		ext.flingT = addToggle(tA, "Fling Target", function(on)
+			if on then
+				if not (tpTarget and tpTarget.Parent and tpTarget.Character) then
+					toast("Pilih 1 target dulu di daftar kanan!")
+					ext.flingT.set(false)
+					return
+				end
+				if attachOn and attachToggle then attachToggle.set(false) end
+				local _, root = getChar()
+				if root then savedFlingCF = root.CFrame end
+				flingOn = true
+				toast("Menabrak " .. tpTarget.DisplayName)
+			else
+				stopFling()
+			end
+		end)
+
+		RunService.Stepped:Connect(function()
+			if not flingOn then return end
+			local char, root, hum = getChar()
+			if not (char and root and hum) then return end
+			if not (tpTarget and tpTarget.Parent) then
+				ext.flingT.set(false)
+				return
+			end
+			local tChar = tpTarget.Character
+			local tr = tChar and tChar:FindFirstChild("HumanoidRootPart")
+			local th = tChar and tChar:FindFirstChildOfClass("Humanoid")
+			if not (tr and th and th.Health > 0) then
+				ext.flingT.set(false)
+				toast("Target mati / hilang")
+				return
+			end
+
+			for _, p in ipairs(char:GetDescendants()) do
+				if p:IsA("BasePart") then
+					p.CanCollide = (p == root)
+				end
+			end
+			hum.PlatformStand = true
+			local pred = tr.Position + (tr.AssemblyLinearVelocity * 0.12)
+			root.CFrame = CFrame.new(pred) * CFrame.Angles(math.rad(math.random(0, 360)), math.rad(math.random(0, 360)), 0)
+			root.AssemblyAngularVelocity = Vector3.new(9999, 9999, 9999)
+			root.AssemblyLinearVelocity = Vector3.new(0, 120, 0)
+		end)
+	end
 end
 
 RunService.Heartbeat:Connect(function()
@@ -3023,6 +3114,8 @@ do
 	addPopup(pA, "Aim Lock", "AIM", function() ext.aimT.set(not ext.aimT.on) end, ext.aimT)
 	addPopup(pA, "Auto Follow", "FOLLOW", function() ext.followT.set(not ext.followT.on) end, ext.followT)
 	addPopup(pA, "Orbit Target", "ORBIT", function() ext.orbitT.set(not ext.orbitT.on) end, ext.orbitT)
+	addPopup(pA, "Parachute", "PARA", function() ext.parachuteT.set(not ext.parachuteT.on) end, ext.parachuteT)
+	addPopup(pA, "Fling Target", "FLING", function() ext.flingT.set(not ext.flingT.on) end, ext.flingT)
 	addPopup(pA, "Freecam", "FREE", function() freecamToggle.set(not freecamToggle.on) end, freecamToggle)
 	addPopup(pA, "3rd Person", "3RD", function() ext.f3T.set(not ext.f3T.on) end, ext.f3T)
 	addPopup(pA, "1st Person", "1ST", function() ext.f1T.set(not ext.f1T.on) end, ext.f1T)
@@ -4053,7 +4146,7 @@ track(player.CharacterAdded:Connect(function()
 end))
 
 unloadHub = function()
-	for _, t in ipairs({ comboToggle, flyToggle, noclipToggle, ext.swimT, ext.afT, ext.avT, ext.blastT, airToggle, infJumpToggle, speedToggle, attachToggle, spectateToggle, ext.followT, ext.orbitT, ext.aimT, freecamToggle, ext.f3T, ext.f1T, darkToggle, ext.timeT, espToggle, targetEspToggle, ext.tracerT, ext.tracerOnlyT, hbToggle, avatarToggle, skelToggle, gfxToggle, xToggle, ext.cleanT }) do
+	for _, t in ipairs({ comboToggle, flyToggle, noclipToggle, ext.swimT, ext.parachuteT, ext.afT, ext.avT, ext.blastT, airToggle, infJumpToggle, speedToggle, attachToggle, spectateToggle, ext.followT, ext.orbitT, ext.aimT, ext.flingT, freecamToggle, ext.f3T, ext.f1T, darkToggle, ext.timeT, espToggle, targetEspToggle, ext.tracerT, ext.tracerOnlyT, hbToggle, avatarToggle, skelToggle, gfxToggle, xToggle, ext.cleanT }) do
 	if t and t.on then pcall(t.set, false) end
 	end
 	tintTarget = 1
