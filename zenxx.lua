@@ -4168,8 +4168,8 @@ do
 	local refSF, hostFrame = nil, nil
 	if targetGui then
 		for _, v in ipairs(targetGui:GetDescendants()) do
-			if v:IsA("ScrollingFrame") and v.Position.Y.Offset >= 65 and v.Size.X.Scale >= 0.9 then
-				v.Size = UDim2.new(v.Size.X.Scale, v.Size.X.Offset - 28, v.Size.Y.Scale, v.Size.Y.Offset)
+			if v:IsA("ScrollingFrame") and v.Size.X.Scale >= 0.9 and v.Size.Y.Scale >= 0.5 then
+				v.Size = UDim2.new(v.Size.X.Scale, v.Size.X.Offset - 32, v.Size.Y.Scale, v.Size.Y.Offset)
 				v.ScrollBarThickness = 0
 				if not refSF then
 					refSF = v
@@ -4182,35 +4182,36 @@ do
 	if refSF and hostFrame then
 		local scrollTrack = Instance.new("Frame")
 		scrollTrack.Name = "RightScrollTrack"
-		scrollTrack.Size = UDim2.new(0, 22, refSF.Size.Y.Scale, refSF.Size.Y.Offset - 8)
-		scrollTrack.Position = UDim2.new(1, -26, refSF.Position.Y.Scale, refSF.Position.Y.Offset + 4)
+		scrollTrack.Size = UDim2.new(0, 26, refSF.Size.Y.Scale, refSF.Size.Y.Offset - 6)
+		scrollTrack.Position = UDim2.new(1, -28, refSF.Position.Y.Scale, refSF.Position.Y.Offset + 3)
 		scrollTrack.BackgroundColor3 = Color3.fromRGB(22, 22, 32)
 		scrollTrack.BorderSizePixel = 0
-		scrollTrack.ZIndex = 15
+		scrollTrack.ZIndex = 20
 		scrollTrack.Parent = hostFrame
 		corner(scrollTrack, 10)
-		addStroke(scrollTrack, 1.3, 0.25)
+		addStroke(scrollTrack, 1.4, 0.25)
 
 		local thumb = Instance.new("TextButton")
 		thumb.Name = "RightScrollThumb"
-		thumb.Size = UDim2.new(1, -4, 0, 50)
+		thumb.Size = UDim2.new(1, -4, 0, 66)
 		thumb.Position = UDim2.fromOffset(2, 0)
-		thumb.BackgroundColor3 = Color3.fromRGB(58, 62, 92)
-		thumb.Text = "≡"
+		thumb.BackgroundColor3 = Color3.fromRGB(64, 68, 104)
+		thumb.Text = "▲\n≡\n▼"
 		thumb.Font = Enum.Font.GothamBold
-		thumb.TextSize = 15
+		thumb.TextSize = 11
+		thumb.LineHeight = 0.95
 		thumb.TextColor3 = Color3.fromRGB(240, 244, 255)
 		thumb.AutoButtonColor = false
-		thumb.ZIndex = 16
+		thumb.ZIndex = 21
 		thumb.Parent = scrollTrack
 		corner(thumb, 8)
-		addStroke(thumb, 1.3, 0.5)
+		addStroke(thumb, 1.4, 0.55)
 
 		local draggingScroll = false
 
 		local function getActiveSF()
 			for _, v in ipairs(hostFrame:GetChildren()) do
-				if v:IsA("ScrollingFrame") and v.Visible and v.Position.Y.Offset >= 65 then
+				if v:IsA("ScrollingFrame") and v.Visible and v.Size.Y.Scale >= 0.5 then
 					return v
 				end
 			end
