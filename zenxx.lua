@@ -1,4 +1,229 @@
 -- ZeFera Hub v4 (LocalScript / loadstring compatible)
+-- ==========================================
+-- ZEFERA HUB : WORK.INK KEY SYSTEM (24H)
+-- ==========================================
+do
+	local KEY_LINK = "https://work.ink/3cZ1/zefera-key"
+	local SAVE_FILE = "ZeferaHub_KeyAuth.txt"
+	local EXPIRE_SECONDS = 86400 -- 24 Jam
+
+	local HttpService = game:GetService("HttpService")
+	local TweenService = game:GetService("TweenService")
+	local CoreGui = game:GetService("CoreGui")
+	local Players = game:GetService("Players")
+	local LocalPlayer = Players.LocalPlayer
+
+	local req = (syn and syn.request) or (http and http.request) or http_request or request
+	local getHwid = gethwid or get_hwid or function()
+		return tostring(LocalPlayer and LocalPlayer.UserId or "ZF_USER") .. "_HWID"
+	end
+	local currentHwid = tostring(getHwid())
+
+	local function getGuiParent()
+		local ok, hui = pcall(function() return gethui and gethui() end)
+		if ok and hui then return hui end
+		if pcall(function() return CoreGui.Name end) then return CoreGui end
+		return LocalPlayer:WaitForChild("PlayerGui")
+	end
+
+	local function isSavedKeyValid()
+		if not (isfile and readfile and isfile(SAVE_FILE)) then return false end
+		local ok, raw = pcall(readfile, SAVE_FILE)
+		if not ok or type(raw) ~= "string" then return false end
+		local savedHwid, expStr = raw:match("^([^|]+)|(%d+)$")
+		if savedHwid == currentHwid and tonumber(expStr) and os.time() < tonumber(expStr) then
+			return true
+		end
+		return false
+	end
+
+	local function saveKeyAuth()
+		if writefile then
+			pcall(writefile, SAVE_FILE, currentHwid .. "|" .. tostring(os.time() + EXPIRE_SECONDS))
+		end
+	end
+
+	local function verifyWorkInkToken(token)
+		token = tostring(token or ""):gsub("^%s+", ""):gsub("%s+$", "")
+		if #token < 6 then return false, "Masukkan key terlebih dahulu!" end
+		if not req then return false, "Executor tidak mendukung HTTP Request!" end
+
+		local apiUrl = "https://work.ink/_api/v2/token/isValid/" .. HttpService:UrlEncode(token) .. "?delete=true"
+		local ok, res = pcall(function()
+			return req({ Url = apiUrl, Method = "GET" })
+		end)
+		if not ok or not res or not res.Body then
+			return false, "Gagal terhubung ke server Work.ink!"
+		end
+
+		local okJson, data = pcall(function()
+			return HttpService:JSONDecode(res.Body)
+		end)
+		if okJson and type(data) == "table" and data.valid == true then
+			return true, "Key valid! Akses dibuka selama 24 jam."
+		end
+		return false, "Key salah, sudah terpakai, atau kadaluarsa!"
+	end
+
+	if not isSavedKeyValid() then
+		local unlocked = false
+		local guiParent = getGuiParent()
+		local oldKeyGui = guiParent:FindFirstChild("ZeferaKeySystem")
+		if oldKeyGui then oldKeyGui:Destroy() end
+
+		local keyGui = Instance.new("ScreenGui")
+		keyGui.Name = "ZeferaKeySystem"
+		keyGui.ResetOnSpawn = false
+		keyGui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+		keyGui.Parent = guiParent
+
+		local main = Instance.new("Frame")
+		main.Size = UDim2.fromOffset(340, 210)
+		main.Position = UDim2.fromScale(0.5, 0.5)
+		main.AnchorPoint = Vector2.new(0.5, 0.5)
+		main.BackgroundColor3 = Color3.fromRGB(16, 17, 24)
+		main.BorderSizePixel = 0
+		main.Parent = keyGui
+
+		local cMain = Instance.new("UICorner")
+		cMain.CornerRadius = UDim.new(0, 14)
+		cMain.Parent = main
+
+		local sMain = Instance.new("UIStroke")
+		sMain.Color = Color3.fromRGB(255, 165, 30)
+		sMain.Thickness = 1.6
+		sMain.Parent = main
+
+		local title = Instance.new("TextLabel")
+		title.Size = UDim2.new(1, -24, 0, 26)
+		title.Position = UDim2.fromOffset(12, 12)
+		title.BackgroundTransparency = 1
+		title.Text = "ZEFERA HUB  •  KEY SYSTEM"
+		title.Font = Enum.Font.GothamBold
+		title.TextSize = 15
+		title.TextColor3 = Color3.fromRGB(255, 190, 50)
+		title.TextXAlignment = Enum.TextXAlignment.Left
+		title.Parent = main
+
+		local sub = Instance.new("TextLabel")
+		sub.Size = UDim2.new(1, -24, 0, 28)
+		sub.Position = UDim2.fromOffset(12, 38)
+		sub.BackgroundTransparency = 1
+		sub.Text = "Ambil key lewat Work.ink untuk akses 24 jam.\n1 Key hanya berlaku untuk 1 perangkat."
+		sub.Font = Enum.Font.Gotham
+		sub.TextSize = 11
+		sub.TextColor3 = Color3.fromRGB(185, 192, 215)
+		sub.TextXAlignment = Enum.TextXAlignment.Left
+		sub.TextYAlignment = Enum.TextYAlignment.Top
+		sub.Parent = main
+
+		local box = Instance.new("TextBox")
+		box.Size = UDim2.new(1, -24, 0, 38)
+		box.Position = UDim2.fromOffset(12, 76)
+		box.BackgroundColor3 = Color3.fromRGB(24, 26, 38)
+		box.PlaceholderText = "Tempel key dari Work.ink di sini..."
+		box.PlaceholderColor3 = Color3.fromRGB(120, 128, 155)
+		box.Text = ""
+		box.Font = Enum.Font.GothamMedium
+		box.TextSize = 13
+		box.TextColor3 = Color3.fromRGB(245, 248, 255)
+		box.ClearTextOnFocus = false
+		box.Parent = main
+
+		local cBox = Instance.new("UICorner")
+		cBox.CornerRadius = UDim.new(0, 9)
+		cBox.Parent = box
+
+		local sBox = Instance.new("UIStroke")
+		sBox.Color = Color3.fromRGB(70, 130, 255)
+		sBox.Thickness = 1.2
+		sBox.Parent = box
+
+		local statusLbl = Instance.new("TextLabel")
+		statusLbl.Size = UDim2.new(1, -24, 0, 20)
+		statusLbl.Position = UDim2.fromOffset(12, 120)
+		statusLbl.BackgroundTransparency = 1
+		statusLbl.Text = "Status: Menunggu verifikasi key..."
+		statusLbl.Font = Enum.Font.GothamMedium
+		statusLbl.TextSize = 11
+		statusLbl.TextColor3 = Color3.fromRGB(150, 160, 190)
+		statusLbl.TextXAlignment = Enum.TextXAlignment.Left
+		statusLbl.Parent = main
+
+		local btnGet = Instance.new("TextButton")
+		btnGet.Size = UDim2.new(0.47, -12, 0, 38)
+		btnGet.Position = UDim2.fromOffset(12, 152)
+		btnGet.BackgroundColor3 = Color3.fromRGB(36, 98, 235)
+		btnGet.Text = "SALIN LINK KEY"
+		btnGet.Font = Enum.Font.GothamBold
+		btnGet.TextSize = 12
+		btnGet.TextColor3 = Color3.fromRGB(255, 255, 255)
+		btnGet.AutoButtonColor = false
+		btnGet.Parent = main
+
+		local cGet = Instance.new("UICorner")
+		cGet.CornerRadius = UDim.new(0, 9)
+		cGet.Parent = btnGet
+
+		local btnVerify = Instance.new("TextButton")
+		btnVerify.Size = UDim2.new(0.47, -12, 0, 38)
+		btnVerify.Position = UDim2.new(0.53, 0, 0, 152)
+		btnVerify.BackgroundColor3 = Color3.fromRGB(32, 175, 95)
+		btnVerify.Text = "VERIFIKASI KEY"
+		btnVerify.Font = Enum.Font.GothamBold
+		btnVerify.TextSize = 12
+		btnVerify.TextColor3 = Color3.fromRGB(255, 255, 255)
+		btnVerify.AutoButtonColor = false
+		btnVerify.Parent = main
+
+		local cVer = Instance.new("UICorner")
+		cVer.CornerRadius = UDim.new(0, 9)
+		cVer.Parent = btnVerify
+
+		local busy = false
+
+		btnGet.MouseButton1Click:Connect(function()
+			local clip = setclipboard or toclipboard or (Clipboard and Clipboard.set)
+			if clip then
+				pcall(clip, KEY_LINK)
+				statusLbl.Text = "Link disalin! Buka browser & tempel link."
+				statusLbl.TextColor3 = Color3.fromRGB(80, 210, 255)
+			else
+				box.Text = KEY_LINK
+				statusLbl.Text = "Salin link di kotak atas lalu buka di browser."
+				statusLbl.TextColor3 = Color3.fromRGB(255, 210, 80)
+			end
+		end)
+
+		btnVerify.MouseButton1Click:Connect(function()
+			if busy then return end
+			busy = true
+			btnVerify.Text = "MENGECEK..."
+			statusLbl.Text = "Menghubungi server Work.ink..."
+			statusLbl.TextColor3 = Color3.fromRGB(255, 210, 80)
+
+			task.spawn(function()
+				local valid, msg = verifyWorkInkToken(box.Text)
+				statusLbl.Text = msg
+				if valid then
+					statusLbl.TextColor3 = Color3.fromRGB(70, 240, 130)
+					saveKeyAuth()
+					task.wait(0.7)
+					keyGui:Destroy()
+					unlocked = true
+				else
+					statusLbl.TextColor3 = Color3.fromRGB(255, 95, 95)
+					btnVerify.Text = "VERIFIKASI KEY"
+					busy = false
+				end
+			end)
+		end)
+
+		repeat task.wait(0.2) until unlocked or not keyGui.Parent
+		if not unlocked then return end
+	end
+end
+
 local __ok, __err = xpcall(function()
 
 if not game:IsLoaded() then game.Loaded:Wait() end
