@@ -4147,70 +4147,70 @@ track(player.CharacterAdded:Connect(function()
 end))
 
 do
-  local UserInputService = game:GetService("UserInputService")
-  local targetGui = gui
-  if not targetGui then
-    local roots = {game:GetService("CoreGui"), game:GetService("Players").LocalPlayer:FindFirstChild("PlayerGui")}
-    if type(gethui) == "function" then table.insert(roots, 1, gethui()) end
-    for _, root in ipairs(roots) do
-      if root then
-        for _, obj in ipairs(root:GetDescendants()) do
-          if obj:IsA("TextLabel") and tostring(obj.Text):find("ZEFERA HUB") then
-            targetGui = obj:FindFirstAncestorOfClass("ScreenGui")
-            break
-          end
-        end
-      end
-      if targetGui then break end
-    end
-  end
-  
-  local refSF, hostFrame = nil, nil
-  if targetGui then
-    for _, v in ipairs(targetGui:GetDescendants()) do
-		if v:IsA("ScrollingFrame") and v.Size.X.Scale >= 0.9 then
-			v.Position = UDim2.new(v.Position.X.Scale, v.Position.X.Offset + 26, v.Position.Y.Scale, v.Position.Y.Offset)
-			v.Size = UDim2.new(v.Size.X.Scale, v.Size.X.Offset - 26, v.Size.Y.Scale, v.Size.Y.Offset)
-			if not refSF then
-				refSF = v
-				hostFrame = v.Parent
+	local UserInputService = game:GetService("UserInputService")
+	local targetGui = gui
+	if not targetGui then
+		local roots = {game:GetService("CoreGui"), game:GetService("Players").LocalPlayer:FindFirstChild("PlayerGui")}
+		if type(gethui) == "function" then table.insert(roots, 1, gethui()) end
+		for _, root in ipairs(roots) do
+			if root then
+				for _, obj in ipairs(root:GetDescendants()) do
+					if obj:IsA("TextLabel") and tostring(obj.Text):find("ZEFERA HUB") then
+						targetGui = obj:FindFirstAncestorOfClass("ScreenGui")
+						break
+					end
+				end
+			end
+			if targetGui then break end
+		end
+	end
+
+	local refSF, hostFrame = nil, nil
+	if targetGui then
+		for _, v in ipairs(targetGui:GetDescendants()) do
+			if v:IsA("ScrollingFrame") and v.Position.Y.Offset >= 65 and v.Size.X.Scale >= 0.9 then
+				v.Size = UDim2.new(v.Size.X.Scale, v.Size.X.Offset - 28, v.Size.Y.Scale, v.Size.Y.Offset)
+				v.ScrollBarThickness = 0
+				if not refSF then
+					refSF = v
+					hostFrame = v.Parent
+				end
 			end
 		end
 	end
-  end
 
 	if refSF and hostFrame then
 		local scrollTrack = Instance.new("Frame")
-		scrollTrack.Name = "LeftScrollTrack"
-		scrollTrack.Size = UDim2.new(0, 18, refSF.Size.Y.Scale, refSF.Size.Y.Offset - 8)
-		scrollTrack.Position = UDim2.new(0, 6, refSF.Position.Y.Scale, refSF.Position.Y.Offset + 4)
+		scrollTrack.Name = "RightScrollTrack"
+		scrollTrack.Size = UDim2.new(0, 22, refSF.Size.Y.Scale, refSF.Size.Y.Offset - 8)
+		scrollTrack.Position = UDim2.new(1, -26, refSF.Position.Y.Scale, refSF.Position.Y.Offset + 4)
 		scrollTrack.BackgroundColor3 = Color3.fromRGB(22, 22, 32)
 		scrollTrack.BorderSizePixel = 0
 		scrollTrack.ZIndex = 15
 		scrollTrack.Parent = hostFrame
-		corner(scrollTrack, 9)
-		addStroke(scrollTrack, 1.2, 0.15)
+		corner(scrollTrack, 10)
+		addStroke(scrollTrack, 1.3, 0.25)
 
 		local thumb = Instance.new("TextButton")
-		thumb.Name = "LeftScrollThumb"
-		thumb.Size = UDim2.new(1, -2, 0, 46)
-		thumb.Position = UDim2.fromOffset(1, 0)
-		thumb.BackgroundColor3 = Color3.fromRGB(52, 54, 78)
+		thumb.Name = "RightScrollThumb"
+		thumb.Size = UDim2.new(1, -4, 0, 50)
+		thumb.Position = UDim2.fromOffset(2, 0)
+		thumb.BackgroundColor3 = Color3.fromRGB(58, 62, 92)
 		thumb.Text = "≡"
 		thumb.Font = Enum.Font.GothamBold
-		thumb.TextSize = 14
-		thumb.TextColor3 = Color3.fromRGB(235, 240, 255)
+		thumb.TextSize = 15
+		thumb.TextColor3 = Color3.fromRGB(240, 244, 255)
 		thumb.AutoButtonColor = false
 		thumb.ZIndex = 16
 		thumb.Parent = scrollTrack
 		corner(thumb, 8)
-		addStroke(thumb, 1.3, 0.45)
+		addStroke(thumb, 1.3, 0.5)
 
 		local draggingScroll = false
 
 		local function getActiveSF()
 			for _, v in ipairs(hostFrame:GetChildren()) do
-				if v:IsA("ScrollingFrame") and v.Visible then
+				if v:IsA("ScrollingFrame") and v.Visible and v.Position.Y.Offset >= 65 then
 					return v
 				end
 			end
@@ -4230,7 +4230,7 @@ do
 		thumb.InputBegan:Connect(function(inp)
 			if inp.UserInputType == Enum.UserInputType.Touch or inp.UserInputType == Enum.UserInputType.MouseButton1 then
 				draggingScroll = true
-				thumb.BackgroundColor3 = Color3.fromRGB(85, 90, 130)
+				thumb.BackgroundColor3 = Color3.fromRGB(95, 102, 150)
 			end
 		end)
 
@@ -4251,7 +4251,7 @@ do
 		track(UserInputService.InputEnded:Connect(function(inp)
 			if inp.UserInputType == Enum.UserInputType.Touch or inp.UserInputType == Enum.UserInputType.MouseButton1 then
 				draggingScroll = false
-				thumb.BackgroundColor3 = Color3.fromRGB(52, 54, 78)
+				thumb.BackgroundColor3 = Color3.fromRGB(58, 62, 92)
 			end
 		end))
 
@@ -4263,7 +4263,7 @@ do
 			if maxCanvas > 2 and not draggingScroll then
 				local ratio = math.clamp(sf.CanvasPosition.Y / maxCanvas, 0, 1)
 				local maxTrack = math.max(0, scrollTrack.AbsoluteSize.Y - thumb.AbsoluteSize.Y)
-				thumb.Position = UDim2.fromOffset(1, math.floor(ratio * maxTrack))
+				thumb.Position = UDim2.fromOffset(2, math.floor(ratio * maxTrack))
 			end
 		end)
 	end
