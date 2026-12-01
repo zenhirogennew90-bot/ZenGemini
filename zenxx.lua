@@ -4464,8 +4464,10 @@ do
 			end
 		end)
 	end
+end
 
-	-- TAB 1 DI LAYAR KE-2: UTILITAS
+-- TAB 1 DI LAYAR KE-2: UTILITAS
+do
 	local uA, uB = ext.addTab2("UTILITAS")
 
 	addHeader(uA, "TELEPORT CEPAT")
@@ -4574,8 +4576,10 @@ do
 			root.CFrame = root.CFrame * CFrame.Angles(0, math.rad(spinSpeed * 60 * dt), 0)
 		end
 	end)
+	end
 
 	-- TAB 2 DI LAYAR KE-2: INTERAKSI
+	do
 	local iA, iB = ext.addTab2("INTERAKSI")
 
 	addHeader(iA, "INTERAKSI MAP")
