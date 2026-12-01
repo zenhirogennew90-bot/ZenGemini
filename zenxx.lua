@@ -4146,7 +4146,109 @@ track(player.CharacterAdded:Connect(function()
 	if airToggle.on then airToggle.set(false) end
 end))
 
+do
+	local UserInputService = game:GetService("UserInputService")
+	local refSF = nil
+	for _, v in ipairs(mainFrame:GetChildren()) do
+		if v:IsA("ScrollingFrame") then
+			v.Position = UDim2.new(v.Position.X.Scale, v.Position.X.Offset + 26, v.Position.Y.Scale, v.Position.Y.Offset)
+			v.Size = UDim2.new(v.Size.X.Scale, v.Size.X.Offset - 26, v.Size.Y.Scale, v.Size.Y.Offset)
+			if not refSF then refSF = v end
+		end
+	end
+
+	if refSF then
+		local scrollTrack = Instance.new("Frame")
+		scrollTrack.Name = "LeftScrollTrack"
+		scrollTrack.Size = UDim2.new(0, 18, refSF.Size.Y.Scale, refSF.Size.Y.Offset - 8)
+		scrollTrack.Position = UDim2.new(0, 6, refSF.Position.Y.Scale, refSF.Position.Y.Offset + 4)
+		scrollTrack.BackgroundColor3 = Color3.fromRGB(22, 22, 32)
+		scrollTrack.BorderSizePixel = 0
+		scrollTrack.ZIndex = 15
+		scrollTrack.Parent = mainFrame
+		corner(scrollTrack, 9)
+		addStroke(scrollTrack, 1.2, 0.15)
+
+		local thumb = Instance.new("TextButton")
+		thumb.Name = "LeftScrollThumb"
+		thumb.Size = UDim2.new(1, -2, 0, 46)
+		thumb.Position = UDim2.fromOffset(1, 0)
+		thumb.BackgroundColor3 = Color3.fromRGB(52, 54, 78)
+		thumb.Text = "≡"
+		thumb.Font = Enum.Font.GothamBold
+		thumb.TextSize = 14
+		thumb.TextColor3 = Color3.fromRGB(235, 240, 255)
+		thumb.AutoButtonColor = false
+		thumb.ZIndex = 16
+		thumb.Parent = scrollTrack
+		corner(thumb, 8)
+		addStroke(thumb, 1.3, 0.45)
+
+		local draggingScroll = false
+
+		local function getActiveSF()
+			for _, v in ipairs(mainFrame:GetChildren()) do
+				if v:IsA("ScrollingFrame") and v.Visible then
+					return v
+				end
+			end
+			return nil
+		end
+
+		local function setScrollFromY(yPos)
+			local sf = getActiveSF()
+			if not sf then return end
+			local maxTrack = math.max(1, scrollTrack.AbsoluteSize.Y - thumb.AbsoluteSize.Y)
+			local relY = math.clamp(yPos - scrollTrack.AbsolutePosition.Y - (thumb.AbsoluteSize.Y * 0.5), 0, maxTrack)
+			local ratio = relY / maxTrack
+			local maxCanvas = math.max(0, sf.AbsoluteCanvasSize.Y - sf.AbsoluteWindowSize.Y)
+			sf.CanvasPosition = Vector2.new(0, ratio * maxCanvas)
+		end
+
+		thumb.InputBegan:Connect(function(inp)
+			if inp.UserInputType == Enum.UserInputType.Touch or inp.UserInputType == Enum.UserInputType.MouseButton1 then
+				draggingScroll = true
+				thumb.BackgroundColor3 = Color3.fromRGB(85, 90, 130)
+			end
+		end)
+
+		scrollTrack.InputBegan:Connect(function(inp)
+			if inp.UserInputType == Enum.UserInputType.Touch or inp.UserInputType == Enum.UserInputType.MouseButton1 then
+				draggingScroll = true
+				setScrollFromY(inp.Position.Y)
+			end
+		end)
+
+		track(UserInputService.InputChanged:Connect(function(inp)
+			if not draggingScroll then return end
+			if inp.UserInputType == Enum.UserInputType.Touch or inp.UserInputType == Enum.UserInputType.MouseMovement then
+				setScrollFromY(inp.Position.Y)
+			end
+		end))
+
+		track(UserInputService.InputEnded:Connect(function(inp)
+			if inp.UserInputType == Enum.UserInputType.Touch or inp.UserInputType == Enum.UserInputType.MouseButton1 then
+				draggingScroll = false
+				thumb.BackgroundColor3 = Color3.fromRGB(52, 54, 78)
+			end
+		end))
+
+		RunService.RenderStepped:Connect(function()
+			local sf = getActiveSF()
+			if not sf then return end
+			local maxCanvas = math.max(0, sf.AbsoluteCanvasSize.Y - sf.AbsoluteWindowSize.Y)
+			scrollTrack.Visible = maxCanvas > 2
+			if maxCanvas > 2 and not draggingScroll then
+				local ratio = math.clamp(sf.CanvasPosition.Y / maxCanvas, 0, 1)
+				local maxTrack = math.max(0, scrollTrack.AbsoluteSize.Y - thumb.AbsoluteSize.Y)
+				thumb.Position = UDim2.fromOffset(1, math.floor(ratio * maxTrack))
+			end
+		end)
+	end
+end
+
 unloadHub = function()
+
 	for _, t in ipairs({ comboToggle, flyToggle, noclipToggle, ext.swimT, ext.parachuteT, ext.afT, ext.avT, ext.blastT, airToggle, infJumpToggle, speedToggle, attachToggle, spectateToggle, ext.followT, ext.orbitT, ext.aimT, ext.flingT, freecamToggle, ext.f3T, ext.f1T, darkToggle, ext.timeT, espToggle, targetEspToggle, ext.tracerT, ext.tracerOnlyT, hbToggle, avatarToggle, skelToggle, gfxToggle, xToggle, ext.cleanT }) do
 	if t and t.on then pcall(t.set, false) end
 	end
