@@ -3687,6 +3687,7 @@ do
 	footer.BackgroundColor3 = Color3.fromRGB(18, 18, 26)
 	footer.BorderSizePixel = 0
 	footer.Parent = main
+	ext.footer = footer
 	registerPanel(footer)
 
 	local footLine = Instance.new("Frame")
@@ -4196,6 +4197,378 @@ do
 			end
 		end
 	end
+end
+
+----------------------------------------------------------------
+-- Panel Menu Layar Ke-2 (Tombol Bar Bawah + Tab UTILITAS)
+----------------------------------------------------------------
+do
+	local isOpen2 = false
+
+	-- Tombol LAYAR 2 di Bar Bawah Menu 1 (sebelah tombol CATATAN)
+	local toLayer2Btn = Instance.new("TextButton")
+	toLayer2Btn.Name = "Layer2SwitchBtn"
+	toLayer2Btn.Size = UDim2.fromOffset(74, 24)
+	toLayer2Btn.Position = UDim2.fromOffset(108, 5)
+	toLayer2Btn.BackgroundColor3 = Color3.fromRGB(45, 65, 125)
+	toLayer2Btn.Text = "LAYAR 2"
+	toLayer2Btn.Font = Enum.Font.GothamBlack
+	toLayer2Btn.TextSize = 10.5
+	toLayer2Btn.TextColor3 = Color3.fromRGB(175, 225, 255)
+	toLayer2Btn.Parent = ext.footer
+	corner(toLayer2Btn, 8)
+	addStroke(toLayer2Btn, 1.3, 0.25)
+	registerPanel(toLayer2Btn)
+
+	-- Geser & sesuaikan lebar kotak pencarian agar sejajar rapi
+	if ext.searchWrap then
+		ext.searchWrap.Position = UDim2.fromOffset(188, 5)
+		ext.searchWrap.Size = UDim2.new(1, -340, 0, 24)
+	end
+
+	-- Frame Panel Menu Ke-2 (Rasio Ukuran Identik)
+	local main2 = Instance.new("Frame")
+	main2.Name = "ZeFeraMenu2"
+	main2.Size = CLOSED
+	main2.Position = main.Position
+	main2.BackgroundColor3 = Color3.fromRGB(14, 14, 20)
+	main2.BorderSizePixel = 0
+	main2.ClipsDescendants = true
+	main2.Visible = false
+	main2.Parent = gui
+	corner(main2, 14)
+	addStroke(main2, 2.5, 0.5)
+	registerPanel(main2)
+	ext.main2 = main2
+
+	-- Header Menu 2
+	local header2 = Instance.new("Frame")
+	header2.Size = UDim2.new(1, 0, 0, 40)
+	header2.BackgroundTransparency = 1
+	header2.Active = true
+	header2.Parent = main2
+
+	local title2 = Instance.new("TextLabel")
+	title2.Size = UDim2.fromOffset(220, 40)
+	title2.Position = UDim2.fromOffset(12, 0)
+	title2.BackgroundTransparency = 1
+	title2.Text = "ZEFERA HUB • LAYAR 2"
+	title2.Font = Enum.Font.GothamBlack
+	title2.TextSize = 14
+	title2.TextColor3 = Color3.fromRGB(140, 210, 255)
+	title2.TextXAlignment = Enum.TextXAlignment.Left
+	title2.Parent = header2
+
+	local closeBtn2 = Instance.new("TextButton")
+	closeBtn2.Size = UDim2.fromOffset(28, 28)
+	closeBtn2.Position = UDim2.new(1, -38, 0, 6)
+	closeBtn2.BackgroundColor3 = Color3.fromRGB(30, 30, 42)
+	closeBtn2.Text = "X"
+	closeBtn2.Font = Enum.Font.GothamBold
+	closeBtn2.TextSize = 14
+	closeBtn2.TextColor3 = Color3.new(1, 1, 1)
+	closeBtn2.Parent = header2
+	corner(closeBtn2, 8)
+	registerPanel(closeBtn2)
+
+	-- Navigasi Tab & Area Konten Layar Ke-2 (Sistem 2 Kolom Identik)
+	local tabBar2 = Instance.new("ScrollingFrame")
+	tabBar2.Position = UDim2.fromOffset(10, TAB_Y)
+	tabBar2.Size = UDim2.new(1, -20, 0, 30)
+	tabBar2.BackgroundTransparency = 1
+	tabBar2.BorderSizePixel = 0
+	tabBar2.ScrollBarThickness = 0
+	tabBar2.CanvasSize = UDim2.new()
+	tabBar2.AutomaticCanvasSize = Enum.AutomaticSize.X
+	tabBar2.ScrollingDirection = Enum.ScrollingDirection.X
+	tabBar2.Parent = main2
+
+	local tabLayout2 = Instance.new("UIListLayout", tabBar2)
+	tabLayout2.FillDirection = Enum.FillDirection.Horizontal
+	tabLayout2.VerticalAlignment = Enum.VerticalAlignment.Center
+	tabLayout2.Padding = UDim.new(0, 6)
+	tabLayout2.SortOrder = Enum.SortOrder.LayoutOrder
+
+	local tabPad2 = Instance.new("UIPadding", tabBar2)
+	tabPad2.PaddingLeft = UDim.new(0, 2)
+	tabPad2.PaddingRight = UDim.new(0, 2)
+
+	local pageHolder2 = Instance.new("Frame")
+	pageHolder2.Position = UDim2.fromOffset(0, TAB_Y + 34)
+	pageHolder2.Size = UDim2.new(1, 0, 1, -(TAB_Y + 68))
+	pageHolder2.BackgroundTransparency = 1
+	pageHolder2.ClipsDescendants = true
+	pageHolder2.Parent = main2
+	ext.menu2Body = pageHolder2
+
+	local tabs2, pages2 = {}, {}
+	local currentTab2 = 0
+
+	local function showTab2(i)
+		if currentTab2 == i and pages2[i] and pages2[i].Visible then return end
+		currentTab2 = i
+		for k, p in ipairs(pages2) do
+			if k == i then
+				p.Visible = true
+				p.Position = UDim2.new(0, 18, 0, 0)
+				TweenService:Create(p, TweenInfo.new(0.2, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { Position = UDim2.new(0, 0, 0, 0) }):Play()
+			else
+				p.Visible = false
+			end
+			if tabs2[k] then
+				tabs2[k].BackgroundColor3 = (k == i) and Color3.fromRGB(50, 90, 170) or Color3.fromRGB(26, 26, 36)
+			end
+		end
+	end
+
+	ext.addTab2 = function(label)
+		local idx = #tabs2 + 1
+		local btn = Instance.new("TextButton")
+		btn.Size = UDim2.fromOffset(94, 26)
+		btn.LayoutOrder = idx
+		btn.BackgroundColor3 = Color3.fromRGB(26, 26, 36)
+		btn.Text = label
+		btn.Font = Enum.Font.GothamBold
+		btn.TextSize = 11
+		btn.TextColor3 = Color3.new(1, 1, 1)
+		btn.TextTruncate = Enum.TextTruncate.AtEnd
+		btn.Parent = tabBar2
+		corner(btn, 9)
+		addStroke(btn, 1.5, idx * 0.2)
+		registerPanel(btn)
+
+		local page = Instance.new("Frame")
+		page.Size = UDim2.fromScale(1, 1)
+		page.BackgroundTransparency = 1
+		page.Visible = false
+		page.Parent = pageHolder2
+
+		tabs2[idx], pages2[idx] = btn, page
+		btn.MouseButton1Click:Connect(function() showTab2(idx) end)
+		if idx == 1 then showTab2(1) end
+		return makeColumn(page, 0), makeColumn(page, 1)
+	end
+
+	-- Bar Bawah Menu 2
+	local footer2 = Instance.new("Frame")
+	footer2.Size = UDim2.new(1, 0, 0, 34)
+	footer2.Position = UDim2.new(0, 0, 1, -34)
+	footer2.BackgroundColor3 = Color3.fromRGB(18, 18, 26)
+	footer2.BorderSizePixel = 0
+	footer2.Parent = main2
+	registerPanel(footer2)
+
+	local footLine2 = Instance.new("Frame")
+	footLine2.Size = UDim2.new(1, -20, 0, 1)
+	footLine2.Position = UDim2.fromOffset(10, 0)
+	footLine2.BackgroundColor3 = Color3.fromRGB(45, 45, 62)
+	footLine2.BorderSizePixel = 0
+	footLine2.Parent = footer2
+
+	-- Tombol Kembali ke LAYAR 1 (posisi X = 108 sama persis dengan tombol LAYAR 2)
+	local toLayer1Btn = Instance.new("TextButton")
+	toLayer1Btn.Name = "Layer1SwitchBtn"
+	toLayer1Btn.Size = UDim2.fromOffset(74, 24)
+	toLayer1Btn.Position = UDim2.fromOffset(108, 5)
+	toLayer1Btn.BackgroundColor3 = Color3.fromRGB(45, 65, 125)
+	toLayer1Btn.Text = "LAYAR 1"
+	toLayer1Btn.Font = Enum.Font.GothamBlack
+	toLayer1Btn.TextSize = 10.5
+	toLayer1Btn.TextColor3 = Color3.fromRGB(175, 225, 255)
+	toLayer1Btn.Parent = footer2
+	corner(toLayer1Btn, 8)
+	addStroke(toLayer1Btn, 1.3, 0.25)
+	registerPanel(toLayer1Btn)
+
+	local layer2InfoLbl = Instance.new("TextLabel")
+	layer2InfoLbl.Size = UDim2.new(1, -200, 1, 0)
+	layer2InfoLbl.Position = UDim2.fromOffset(190, 0)
+	layer2InfoLbl.BackgroundTransparency = 1
+	layer2InfoLbl.Text = "Menu Ekstra • Rasio Identik"
+	layer2InfoLbl.Font = Enum.Font.GothamBold
+	layer2InfoLbl.TextSize = 10.5
+	layer2InfoLbl.TextColor3 = Color3.fromRGB(150, 160, 185)
+	layer2InfoLbl.TextXAlignment = Enum.TextXAlignment.Left
+	layer2InfoLbl.Parent = footer2
+
+	-- Fungsi Buka/Tutup Menu 2 (menghilangkan sementara Menu 1)
+	local function setOpen2(v)
+		isOpen2 = v
+		if v then
+			if isOpen then
+				setOpen(false)
+			end
+			main2.Position = main.Position
+			main2.Size = CLOSED
+			main2.Visible = true
+			TweenService:Create(main2, TweenInfo.new(0.35, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Size = FULL }):Play()
+		else
+			local t = TweenService:Create(main2, TweenInfo.new(0.22, Enum.EasingStyle.Quad, Enum.EasingDirection.In), { Size = CLOSED })
+			t.Completed:Connect(function()
+				if not isOpen2 then main2.Visible = false end
+			end)
+			t:Play()
+		end
+	end
+	ext.setOpen2 = setOpen2
+
+	openBtn.MouseButton1Click:Connect(function()
+		if isOpen2 then
+			setOpen2(false)
+		end
+	end)
+
+	toLayer2Btn.MouseButton1Click:Connect(function()
+		setOpen2(true)
+	end)
+
+	toLayer1Btn.MouseButton1Click:Connect(function()
+		main.Position = main2.Position
+		setOpen2(false)
+		setOpen(true)
+	end)
+
+	closeBtn2.MouseButton1Click:Connect(function()
+		setOpen2(false)
+	end)
+
+	main:GetPropertyChangedSignal("Size"):Connect(function()
+		if isOpen2 and main2.Visible then
+			main2.Size = FULL
+		end
+	end)
+
+	-- Fitur Drag Header Menu 2
+	do
+		local dragging, dragStart, startPos
+		header2.InputBegan:Connect(function(i)
+			if i.UserInputType == Enum.UserInputType.MouseButton1 or i.UserInputType == Enum.UserInputType.Touch then
+				dragging, dragStart, startPos = true, i.Position, main2.Position
+			end
+		end)
+		UIS.InputChanged:Connect(function(i)
+			if dragging and (i.UserInputType == Enum.UserInputType.MouseMovement or i.UserInputType == Enum.UserInputType.Touch) then
+				local d = i.Position - dragStart
+				main2.Position = UDim2.new(startPos.X.Scale, startPos.X.Offset + d.X, startPos.Y.Scale, startPos.Y.Offset + d.Y)
+				main.Position = main2.Position
+			end
+		end)
+		UIS.InputEnded:Connect(function(i)
+			if i.UserInputType == Enum.UserInputType.MouseButton1 or i.UserInputType == Enum.UserInputType.Touch then
+				dragging = false
+			end
+		end)
+	end
+
+	-- TAB 1 DI LAYAR KE-2: UTILITAS
+	local uA, uB = ext.addTab2("UTILITAS")
+
+	addHeader(uA, "TELEPORT CEPAT")
+	local clickTpOn = false
+	ext.clickTpT = addToggle(uA, "Click TP", function(on)
+		clickTpOn = on
+		toast(on and "Click TP: Ketuk layar untuk TP" or "Click TP: MATI")
+	end)
+
+	UIS.InputBegan:Connect(function(input, gp)
+		if gp or not clickTpOn then return end
+		if input.UserInputType == Enum.UserInputType.Touch or input.UserInputType == Enum.UserInputType.MouseButton1 then
+			local _, root = getChar()
+			if not root then return end
+			local ray = camera:ScreenPointToRay(input.Position.X, input.Position.Y)
+			local params = RaycastParams.new()
+			params.FilterDescendantsInstances = { player.Character }
+			params.FilterType = Enum.RaycastFilterType.Exclude
+			local hit = workspace:Raycast(ray.Origin, ray.Direction * 2500, params)
+			if hit then
+				root.AssemblyLinearVelocity = Vector3.zero
+				root.CFrame = CFrame.new(hit.Position + Vector3.new(0, 3.2, 0))
+			end
+		end
+	end)
+
+	local savedWaypoint = nil
+	addButton(uA, "Save Lokasi", function()
+		local _, root = getChar()
+		if root then
+			savedWaypoint = root.CFrame
+			toast("Lokasi berhasil disimpan!")
+		end
+	end)
+
+	addButton(uA, "TP ke Lokasi Tersimpan", function()
+		local _, root = getChar()
+		if not savedWaypoint then
+			toast("Belum ada lokasi tersimpan!")
+			return
+		end
+		if root then
+			root.AssemblyLinearVelocity = Vector3.zero
+			root.CFrame = savedWaypoint
+			toast("TP ke lokasi tersimpan!")
+		end
+	end)
+
+	local respawnHereOn = false
+	local lastDeathCF = nil
+	ext.respawnHereT = addToggle(uA, "Respawn di Tempat", function(on)
+		respawnHereOn = on
+		toast(on and "Respawn di Tempat: AKTIF" or "Respawn di Tempat: MATI")
+	end)
+
+	RunService.Heartbeat:Connect(function()
+		if not respawnHereOn then return end
+		local _, root, hum = getChar()
+		if root and hum and hum.Health > 0 then
+			lastDeathCF = root.CFrame
+		end
+	end)
+
+	track(player.CharacterAdded:Connect(function(char)
+		if respawnHereOn and lastDeathCF then
+			local r = char:WaitForChild("HumanoidRootPart", 4)
+			if r then
+				task.wait(0.15)
+				r.AssemblyLinearVelocity = Vector3.zero
+				r.CFrame = lastDeathCF
+			end
+		end
+	end))
+
+	addHeader(uB, "KARAKTER & AFK")
+	local antiAfkOn = false
+	ext.antiAfkT = addToggle(uB, "Anti-AFK (Anti Kick)", function(on)
+		antiAfkOn = on
+		toast(on and "Anti-AFK: AKTIF" or "Anti-AFK: MATI")
+	end)
+
+	local VirtualUser = game:GetService("VirtualUser")
+	track(player.Idled:Connect(function()
+		if antiAfkOn then
+			pcall(function()
+				VirtualUser:CaptureController()
+				VirtualUser:ClickButton2(Vector2.zero)
+			end)
+		end
+	end))
+
+	local spinOn = false
+	local spinSpeed = 12
+	ext.spinT = addToggle(uB, "Spin Karakter", function(on)
+		spinOn = on
+	end)
+
+	addSlider(uB, uB, "Kecepatan Spin", 1, 50, spinSpeed, function(v)
+		spinSpeed = v
+	end, "", 150)
+
+	RunService.RenderStepped:Connect(function(dt)
+		if not spinOn then return end
+		local _, root = getChar()
+		if root then
+			root.CFrame = root.CFrame * CFrame.Angles(0, math.rad(spinSpeed * 60 * dt), 0)
+		end
+	end)
 end
 
 ----------------------------------------------------------------
