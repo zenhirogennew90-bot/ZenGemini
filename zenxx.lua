@@ -1188,6 +1188,9 @@ do
 		ext.ghostMode = on
 		if not on then
 			cleanupGhost()
+			if toggleReg["Popup TP Ghost"] and toggleReg["Popup TP Ghost"].on then
+				toggleReg["Popup TP Ghost"].set(false)
+			end
 			toast("Ghost Mode: MATI (Kembali ke tubuh)")
 			return
 		end
@@ -1261,6 +1264,9 @@ do
 			end
 		end)
 
+		if toggleReg["Popup TP Ghost"] and not toggleReg["Popup TP Ghost"].on then
+			toggleReg["Popup TP Ghost"].set(true)
+		end
 		toast("Ghost Mode: AKTIF (Analog & Lompat untuk gerak)")
 	end)
 
@@ -1282,6 +1288,9 @@ do
 		if ext.ghostMode then
 			ext.ghostMode = false
 			cleanupGhost()
+			if toggleReg["Popup TP Ghost"] and toggleReg["Popup TP Ghost"].on then
+				toggleReg["Popup TP Ghost"].set(false)
+			end
 		end
 	end))
 end
