@@ -3472,18 +3472,40 @@ do
 	end)
 
 	-- Interaksi klik
-	duckBtn.MouseButton1Click:Connect(function()
-		toast("Kwek! 🦆 ZeFera Duck")
-		TweenService:Create(duckBtn, TweenInfo.new(0.15, Enum.EasingStyle.Back, Enum.EasingDirection.Out), {
+	-- Suara & animasi paruh bebek
+	local quackSound = Instance.new("Sound")
+	quackSound.Name = "ZeFeraDuckQuack"
+	quackSound.SoundId = "rbxassetid://130775431"
+	quackSound.Volume = 1
+	quackSound.Parent = game:GetService("SoundService")
+
+	local function playQuack(msg)
+		toast(msg or "Kwek! 🦆")
+		pcall(function()
+			quackSound.TimePosition = 0
+			quackSound.PlaybackSpeed = math.random(95, 110) / 100
+			quackSound:Play()
+		end)
+
+		TweenService:Create(duckBtn, TweenInfo.new(0.14, Enum.EasingStyle.Back, Enum.EasingDirection.Out), {
 			Size = UDim2.fromOffset(118, 108)
 		}):Play()
-		task.delay(0.15, function()
-			if duckBtn.Parent then
-				TweenService:Create(duckBtn, TweenInfo.new(0.2, Enum.EasingStyle.Quad), {
-					Size = UDim2.fromOffset(110, 100)
-				}):Play()
-			end
+		TweenService:Create(beakTop, TweenInfo.new(0.1), { Rotation = -10, Position = UDim2.fromOffset(86, 30) }):Play()
+		TweenService:Create(beakBot, TweenInfo.new(0.1), { Rotation = 12, Position = UDim2.fromOffset(86, 43) }):Play()
+
+		task.delay(0.16, function()
+			if not duckBtn.Parent then return end
+			TweenService:Create(duckBtn, TweenInfo.new(0.2, Enum.EasingStyle.Quad), {
+				Size = UDim2.fromOffset(110, 100)
+			}):Play()
+			TweenService:Create(beakTop, TweenInfo.new(0.14), { Rotation = 4, Position = UDim2.fromOffset(86, 33) }):Play()
+			TweenService:Create(beakBot, TweenInfo.new(0.14), { Rotation = -2, Position = UDim2.fromOffset(86, 40) }):Play()
 		end)
+	end
+
+	-- Interaksi klik
+	duckBtn.MouseButton1Click:Connect(function()
+		playQuack("Kwek! 🦆 ZeFera Duck")
 	end)
 
 	addHeader(dkB, "INFO LOGO")
@@ -3510,10 +3532,8 @@ do
 	infoLbl.Parent = infoCard
 
 	addButton(dkB, "Bunyikan Bebek", function()
-		toast("Kwek kwek! 🦆")
+		playQuack("Kwek kwek! 🦆")
 	end)
-end
-
 
 ----------------------------------------------------------------
 -- Gerakan fly & buka/tutup menu
