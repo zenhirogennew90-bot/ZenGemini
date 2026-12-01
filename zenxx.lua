@@ -57,7 +57,6 @@ local hbRgb, tintOn, tintStrength = false, false, 45
 local tpDepth = 8
 local attachOn, attachToggle, tpTarget = false, nil, nil
 local spectateOn, spectateToggle = false, nil
-local freecamOn, freecamToggle, freecamSpeed = false, nil, 50
 local ext = { f3 = false, f1 = false, zoom = 400, floatPos = {}, udBox = nil }
 local tpRandom, tpBtn, darkToggle
 local tpLocked = false
@@ -484,6 +483,7 @@ local oA, oB = addTab("OPTIMASI")
 local pA, pB = addTab("POPUP")
 local sA, sB = addTab("PENGATURAN")
 local svA, svB = addTab("SERVER")
+local dkA, dkB = addTab("BEBEK")
 showTab(1)
 
 local openBtn = Instance.new("TextButton")
@@ -1309,6 +1309,10 @@ do
 		if ext.tpToGhost then ext.tpToGhost() end
 	end)
 
+	addSlider(gB, gB, "Speed Ghost", 10, 200, ghostSpeed, function(v)
+		ghostSpeed = v
+	end, "", 500)
+
 	track(player.CharacterAdded:Connect(function()
 		if ext.ghostMode then
 			ext.ghostMode = false
@@ -1393,7 +1397,7 @@ do
 	mkFloat("DOWN", 76, 1.1, function(v) down = v end)
 
 	RunService.Heartbeat:Connect(function()
-    	local active = (flying == true) or (airwalk == true) or (freecamOn == true) or (ext.swim == true)
+    	local active = (flying == true) or (airwalk == true) or (ext.swim == true)
 		if udBox.Visible ~= active then
 			udBox.Visible = active
 			if not active then
@@ -1542,7 +1546,6 @@ do
 				ext.aimT.set(false)
 				return
 			end
-			if freecamOn and freecamToggle then freecamToggle.set(false) end
 			toast("Aim Lock: " .. tpTarget.DisplayName)
 		end
 	end)
@@ -1579,7 +1582,7 @@ do
 	end)
 
 	RunService.RenderStepped:Connect(function()
-		if not aimLockOn or freecamOn then return end
+		if not aimLockOn then return end
 		if not (tpTarget and tpTarget.Parent) then
 			if ext.aimT then ext.aimT.set(false) end
 			return
@@ -2463,106 +2466,6 @@ do
 	end)
 end
 
-addHeader(vA, "FREECAM")
-do
-	local fcPos = Vector3.zero
-	local fcPitch, fcYaw = 0, 0
-	local oldCamType, oldCamSubj, oldWalkSpeed = nil, nil, nil
-	local fcTouchId, fcLastPos = nil, nil
-
-	local function stopFreecam()
-		freecamOn = false
-		fcTouchId, fcLastPos = nil, nil
-		local _, _, hum = getChar()
-		if hum then
-			if oldWalkSpeed then hum.WalkSpeed = oldWalkSpeed end
-			camera.CameraSubject = hum
-		end
-		camera.CameraType = oldCamType or Enum.CameraType.Custom
-		oldCamType, oldCamSubj, oldWalkSpeed = nil, nil, nil
-		if updateUpDown then updateUpDown() end
-	end
-
-	freecamToggle = addToggle(vA, "Freecam Anti-Bug", function(on)
-		if on then
-			if spectateOn and spectateToggle then spectateToggle.set(false) end
-			freecamOn = true
-			oldCamType = camera.CameraType
-			oldCamSubj = camera.CameraSubject
-			local _, _, hum = getChar()
-			if hum then
-				oldWalkSpeed = hum.WalkSpeed
-				hum.WalkSpeed = 0
-			end
-			local cf = camera.CFrame
-			fcPos = cf.Position
-			local rx, ry = cf:ToEulerAnglesYXZ()
-			fcPitch, fcYaw = rx, ry
-			camera.CameraType = Enum.CameraType.Scriptable
-			if updateUpDown then updateUpDown() end
-		else
-			stopFreecam()
-		end
-	end)
-
-	addSlider(vA, vA, "Speed Freecam", 10, 200, freecamSpeed, function(v) freecamSpeed = v end, "", 500)
-
-	local UIS = game:GetService("UserInputService")
-	track(UIS.TouchStarted:Connect(function(input, gp)
-		if not freecamOn or gp or fcTouchId then return end
-		if input.Position.X > camera.ViewportSize.X * 0.45 then
-			fcTouchId = input
-			fcLastPos = input.Position
-		end
-	end))
-
-	track(UIS.TouchMoved:Connect(function(input)
-		if not freecamOn or input ~= fcTouchId or not fcLastPos then return end
-		local delta = input.Position - fcLastPos
-		fcLastPos = input.Position
-		fcYaw = fcYaw - delta.X * 0.004
-		fcPitch = math.clamp(fcPitch - delta.Y * 0.004, -1.5, 1.5)
-	end))
-
-	track(UIS.TouchEnded:Connect(function(input)
-		if input == fcTouchId then
-			fcTouchId, fcLastPos = nil, nil
-		end
-	end))
-
-	track(RunService.RenderStepped:Connect(function(dt)
-		if not freecamOn then return end
-		camera.CameraType = Enum.CameraType.Scriptable
-		local _, _, hum = getChar()
-		local md = Vector3.zero
-		if hum then
-			hum.WalkSpeed = 0
-			md = hum.MoveDirection
-			if md.Magnitude <= 0.15 then md = Vector3.zero end
-		end
-
-		local rot = CFrame.fromEulerAnglesYXZ(fcPitch, fcYaw, 0)
-		local moveVec = Vector3.zero
-		if md.Magnitude > 0.01 then
-			local camFlat = camera.CFrame
-			local fl = Vector3.new(camFlat.LookVector.X, 0, camFlat.LookVector.Z)
-			local fr = Vector3.new(camFlat.RightVector.X, 0, camFlat.RightVector.Z)
-			fl = fl.Magnitude > 0 and fl.Unit or Vector3.zero
-			fr = fr.Magnitude > 0 and fr.Unit or Vector3.zero
-			local fwd = md:Dot(fl)
-			local side = md:Dot(fr)
-			moveVec = (rot.LookVector * fwd) + (rot.RightVector * side)
-		end
-		if up then moveVec += Vector3.yAxis end
-		if down then moveVec -= Vector3.yAxis end
-
-		if moveVec.Magnitude > 0.01 then
-			fcPos += moveVec.Unit * freecamSpeed * dt
-		end
-		camera.CFrame = CFrame.new(fcPos) * rot
-	end))
-end
-
 -- Hitbox Bulat (Tab VISUAL)
 local hbSaved = setmetatable({}, { __mode = "k" })
 
@@ -3117,7 +3020,6 @@ do
 	addPopup(pA, "Orbit Target", "ORBIT", function() ext.orbitT.set(not ext.orbitT.on) end, ext.orbitT)
 	addPopup(pA, "Parachute", "PARA", function() ext.parachuteT.set(not ext.parachuteT.on) end, ext.parachuteT)
 	addPopup(pA, "Fling Target", "FLING", function() ext.flingT.set(not ext.flingT.on) end, ext.flingT)
-	addPopup(pA, "Freecam", "FREE", function() freecamToggle.set(not freecamToggle.on) end, freecamToggle)
 	addPopup(pA, "3rd Person", "3RD", function() ext.f3T.set(not ext.f3T.on) end, ext.f3T)
 	addPopup(pA, "1st Person", "1ST", function() ext.f1T.set(not ext.f1T.on) end, ext.f1T)
 	addPopup(pA, "ESP", "ESP", function() espToggle.set(not espToggle.on) end, espToggle)
@@ -3461,6 +3363,157 @@ do
 		end)
 	end)
 end
+
+----------------------------------------------------------------
+-- TAB 9: BEBEK (LOGO VEKTOR 2D)
+----------------------------------------------------------------
+do
+	addHeader(dkA, "MASKOT ZEFERA")
+	local cardA = Instance.new("Frame")
+	cardA.Size = UDim2.new(1, 0, 0, 146)
+	cardA.BackgroundColor3 = Color3.fromRGB(22, 24, 34)
+	cardA.LayoutOrder = nextOrder()
+	cardA.Parent = dkA
+	corner(cardA, 12)
+	addStroke(cardA, 1.5, 0.15)
+	registerPanel(cardA)
+
+	-- Riak air kolam
+	local water = Instance.new("Frame")
+	water.Size = UDim2.fromOffset(116, 20)
+	water.Position = UDim2.new(0.5, -58, 0, 106)
+	water.BackgroundColor3 = Color3.fromRGB(45, 145, 235)
+	water.BackgroundTransparency = 0.35
+	water.BorderSizePixel = 0
+	water.Parent = cardA
+	corner(water, 10)
+
+	local waterInner = Instance.new("Frame")
+	waterInner.Size = UDim2.fromOffset(86, 10)
+	waterInner.Position = UDim2.new(0.5, -43, 0.5, -5)
+	waterInner.BackgroundColor3 = Color3.fromRGB(120, 205, 255)
+	waterInner.BackgroundTransparency = 0.45
+	waterInner.BorderSizePixel = 0
+	waterInner.Parent = water
+	corner(waterInner, 5)
+
+	-- Wadah bebek (untuk animasi mengapung & klik)
+	local duckBtn = Instance.new("TextButton")
+	duckBtn.Size = UDim2.fromOffset(110, 100)
+	duckBtn.Position = UDim2.new(0.5, -55, 0, 16)
+	duckBtn.BackgroundTransparency = 1
+	duckBtn.Text = ""
+	duckBtn.AutoButtonColor = false
+	duckBtn.Parent = cardA
+
+	local function part(parent, w, h, x, y, col, r, rot, z)
+		local f = Instance.new("Frame")
+		f.Size = UDim2.fromOffset(w, h)
+		f.Position = UDim2.fromOffset(x, y)
+		f.BackgroundColor3 = col
+		f.BorderSizePixel = 0
+		f.Rotation = rot or 0
+		f.ZIndex = z or 2
+		f.Parent = parent
+		if r then corner(f, r) end
+		return f
+	end
+
+	-- Ekor bebek
+	local tail = part(duckBtn, 22, 16, 12, 54, Color3.fromRGB(255, 205, 35), 8, -28, 2)
+	-- Badan utama
+	local body = part(duckBtn, 68, 44, 18, 48, Color3.fromRGB(255, 215, 40), 22, 0, 3)
+	local bodyGrad = Instance.new("UIGradient", body)
+	bodyGrad.Rotation = 90
+	bodyGrad.Color = ColorSequence.new({
+		ColorSequenceKeypoint.new(0, Color3.fromRGB(255, 232, 75)),
+		ColorSequenceKeypoint.new(1, Color3.fromRGB(245, 175, 20)),
+	})
+	local bodyStroke = Instance.new("UIStroke", body)
+	bodyStroke.Color = Color3.fromRGB(180, 115, 10)
+	bodyStroke.Thickness = 1.4
+
+	-- Sayap
+	local wing = part(duckBtn, 36, 22, 30, 58, Color3.fromRGB(245, 185, 25), 11, -8, 4)
+	local wingStroke = Instance.new("UIStroke", wing)
+	wingStroke.Color = Color3.fromRGB(190, 125, 15)
+	wingStroke.Thickness = 1.3
+
+	-- Kepala
+	local head = part(duckBtn, 42, 40, 52, 18, Color3.fromRGB(255, 225, 55), 20, 0, 5)
+	local headStroke = Instance.new("UIStroke", head)
+	headStroke.Color = Color3.fromRGB(180, 115, 10)
+	headStroke.Thickness = 1.4
+
+	-- Jambul kecil
+	part(duckBtn, 12, 8, 64, 13, Color3.fromRGB(255, 225, 55), 4, -15, 4)
+
+	-- Mata & kilau mata
+	local eye = part(head, 9, 9, 24, 11, Color3.fromRGB(20, 22, 30), 5, 0, 6)
+	part(eye, 3, 3, 2, 2, Color3.new(1, 1, 1), 2, 0, 7)
+
+	-- Pipi merona
+	local cheek = part(head, 9, 6, 16, 22, Color3.fromRGB(255, 125, 135), 3, 0, 6)
+	cheek.BackgroundTransparency = 0.25
+
+	-- Paruh atas & bawah
+	local beakTop = part(duckBtn, 22, 9, 86, 33, Color3.fromRGB(255, 125, 25), 4, 4, 6)
+	local beakBot = part(duckBtn, 18, 6, 86, 40, Color3.fromRGB(225, 95, 15), 3, -2, 5)
+	local beakStroke = Instance.new("UIStroke", beakTop)
+	beakStroke.Color = Color3.fromRGB(165, 65, 10)
+	beakStroke.Thickness = 1.1
+
+	-- Animasi mengapung halus di kolam
+	RunService.RenderStepped:Connect(function()
+		if not duckBtn.Parent then return end
+		local wave = math.sin(tick() * 3.2)
+		duckBtn.Position = UDim2.new(0.5, -55, 0, 16 + math.floor(wave * 3))
+		wing.Rotation = -8 + math.floor(wave * 4)
+	end)
+
+	-- Interaksi klik
+	duckBtn.MouseButton1Click:Connect(function()
+		toast("Kwek! 🦆 ZeFera Duck")
+		TweenService:Create(duckBtn, TweenInfo.new(0.15, Enum.EasingStyle.Back, Enum.EasingDirection.Out), {
+			Size = UDim2.fromOffset(118, 108)
+		}):Play()
+		task.delay(0.15, function()
+			if duckBtn.Parent then
+				TweenService:Create(duckBtn, TweenInfo.new(0.2, Enum.EasingStyle.Quad), {
+					Size = UDim2.fromOffset(110, 100)
+				}):Play()
+			end
+		end)
+	end)
+
+	addHeader(dkB, "INFO LOGO")
+	local infoCard = Instance.new("Frame")
+	infoCard.Size = UDim2.new(1, 0, 0, 104)
+	infoCard.BackgroundColor3 = Color3.fromRGB(22, 24, 34)
+	infoCard.LayoutOrder = nextOrder()
+	infoCard.Parent = dkB
+	corner(infoCard, 12)
+	addStroke(infoCard, 1.5, 0.45)
+	registerPanel(infoCard)
+
+	local infoLbl = Instance.new("TextLabel")
+	infoLbl.Size = UDim2.new(1, -20, 1, -16)
+	infoLbl.Position = UDim2.fromOffset(10, 8)
+	infoLbl.BackgroundTransparency = 1
+	infoLbl.Text = "ZeFera Duck v5.0\n\nLogo bebek vektor 2D murni tanpa file gambar luar.\nKetuk bebek di sebelah kiri!"
+	infoLbl.Font = Enum.Font.GothamMedium
+	infoLbl.TextSize = 11.5
+	infoLbl.TextColor3 = Color3.fromRGB(210, 215, 235)
+	infoLbl.TextWrapped = true
+	infoLbl.TextXAlignment = Enum.TextXAlignment.Left
+	infoLbl.TextYAlignment = Enum.TextYAlignment.Top
+	infoLbl.Parent = infoCard
+
+	addButton(dkB, "Bunyikan Bebek", function()
+		toast("Kwek kwek! 🦆")
+	end)
+end
+
 
 ----------------------------------------------------------------
 -- Gerakan fly & buka/tutup menu
@@ -4272,7 +4325,7 @@ end
 
 unloadHub = function()
 
-	for _, t in ipairs({ comboToggle, flyToggle, noclipToggle, ext.swimT, ext.parachuteT, ext.afT, ext.avT, ext.blastT, airToggle, infJumpToggle, speedToggle, attachToggle, spectateToggle, ext.followT, ext.orbitT, ext.aimT, ext.flingT, freecamToggle, ext.f3T, ext.f1T, darkToggle, ext.timeT, espToggle, targetEspToggle, ext.tracerT, ext.tracerOnlyT, hbToggle, avatarToggle, skelToggle, gfxToggle, xToggle, ext.cleanT }) do
+	for _, t in ipairs({ comboToggle, flyToggle, noclipToggle, ext.swimT, ext.parachuteT, ext.afT, ext.avT, ext.blastT, airToggle, infJumpToggle, speedToggle, attachToggle, spectateToggle, ext.followT, ext.orbitT, ext.aimT, ext.flingT, ext.f3T, ext.f1T, darkToggle, ext.timeT, espToggle, targetEspToggle, ext.tracerT, ext.tracerOnlyT, hbToggle, avatarToggle, skelToggle, gfxToggle, xToggle, ext.cleanT }) do
 	if t and t.on then pcall(t.set, false) end
 	end
 	tintTarget = 1
