@@ -3534,6 +3534,7 @@ do
 	addButton(dkB, "Bunyikan Bebek", function()
 		playQuack("Kwek kwek! 🦆")
 	end)
+end
 
 ----------------------------------------------------------------
 -- Gerakan fly & buka/tutup menu
