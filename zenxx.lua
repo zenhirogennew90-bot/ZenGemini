@@ -1,8 +1,5 @@
 -- ZeFera Hub v4 (LocalScript / loadstring compatible)
 -- ==========================================
--- ==========================================
--- ZEFERA HUB : MANUAL VIP KEY SYSTEM
--- ==========================================
 		local validKeys = {}
 		for line in body:gmatch("[^\r\n]+") do
 			local clean = line:gsub("^%s+", ""):gsub("%s+$", "")
@@ -29,8 +26,6 @@
 		end
 		return false, "Key tidak terdaftar atau sudah dicabut!"
 	end
-
------
 
 	local KEY_LINK = "https://work.ink/3cZ1/zefera-key"
 	local SAVE_FILE = "ZeferaHub_KeyAuth.txt"
