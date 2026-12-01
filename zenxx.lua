@@ -4148,16 +4148,19 @@ end))
 
 do
 	local UserInputService = game:GetService("UserInputService")
-	local refSF = nil
-	for _, v in ipairs(mainFrame:GetChildren()) do
-		if v:IsA("ScrollingFrame") then
+	local refSF, hostFrame = nil, nil
+	for _, v in ipairs(gui:GetDescendants()) do
+		if v:IsA("ScrollingFrame") and v.Size.X.Scale >= 0.9 then
 			v.Position = UDim2.new(v.Position.X.Scale, v.Position.X.Offset + 26, v.Position.Y.Scale, v.Position.Y.Offset)
 			v.Size = UDim2.new(v.Size.X.Scale, v.Size.X.Offset - 26, v.Size.Y.Scale, v.Size.Y.Offset)
-			if not refSF then refSF = v end
+			if not refSF then
+				refSF = v
+				hostFrame = v.Parent
+			end
 		end
 	end
 
-	if refSF then
+	if refSF and hostFrame then
 		local scrollTrack = Instance.new("Frame")
 		scrollTrack.Name = "LeftScrollTrack"
 		scrollTrack.Size = UDim2.new(0, 18, refSF.Size.Y.Scale, refSF.Size.Y.Offset - 8)
@@ -4165,7 +4168,7 @@ do
 		scrollTrack.BackgroundColor3 = Color3.fromRGB(22, 22, 32)
 		scrollTrack.BorderSizePixel = 0
 		scrollTrack.ZIndex = 15
-		scrollTrack.Parent = mainFrame
+		scrollTrack.Parent = hostFrame
 		corner(scrollTrack, 9)
 		addStroke(scrollTrack, 1.2, 0.15)
 
@@ -4187,7 +4190,7 @@ do
 		local draggingScroll = false
 
 		local function getActiveSF()
-			for _, v in ipairs(mainFrame:GetChildren()) do
+			for _, v in ipairs(hostFrame:GetChildren()) do
 				if v:IsA("ScrollingFrame") and v.Visible then
 					return v
 				end
