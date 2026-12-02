@@ -1387,6 +1387,8 @@ do
 	corner(udBox, 12)
 	addStroke(udBox, 1.5, 0.2)
 
+	local dpadLocked = false
+
 	local udLabel = Instance.new("TextLabel")
 	udLabel.Size = UDim2.new(1, 0, 0, 20)
 	udLabel.Position = UDim2.fromOffset(0, 4)
@@ -1397,14 +1399,36 @@ do
 	udLabel.TextColor3 = Color3.fromRGB(160, 195, 255)
 	udLabel.Parent = udBox
 
+	local lockDpadBtn = Instance.new("TextButton")
+	lockDpadBtn.Size = UDim2.fromOffset(52, 20)
+	lockDpadBtn.AnchorPoint = Vector2.new(1, 0)
+	lockDpadBtn.Position = UDim2.new(1, -10, 0, 4)
+	lockDpadBtn.BackgroundColor3 = Color3.fromRGB(28, 30, 44)
+	lockDpadBtn.Text = "KUNCI"
+	lockDpadBtn.Font = Enum.Font.GothamBold
+	lockDpadBtn.TextSize = 9.5
+	lockDpadBtn.TextColor3 = Color3.fromRGB(210, 225, 255)
+	lockDpadBtn.Parent = udBox
+	corner(lockDpadBtn, 6)
+	addStroke(lockDpadBtn, 1.2, 0.35)
+	registerPanel(lockDpadBtn)
+
 	local dragging, dragStart, startPos
+	lockDpadBtn.MouseButton1Click:Connect(function()
+		dpadLocked = not dpadLocked
+		if dpadLocked then dragging = false end
+		lockDpadBtn.Text = dpadLocked and "TERKUNCI" or "KUNCI"
+		lockDpadBtn.BackgroundColor3 = dpadLocked and Color3.fromRGB(140, 45, 60) or Color3.fromRGB(28, 30, 44)
+		toast(dpadLocked and "Posisi D-Pad dikunci" or "Posisi D-Pad dibuka")
+	end)
+
 	udBox.InputBegan:Connect(function(i)
-		if not tpLocked and (i.UserInputType == Enum.UserInputType.MouseButton1 or i.UserInputType == Enum.UserInputType.Touch) then
+		if not tpLocked and not dpadLocked and (i.UserInputType == Enum.UserInputType.MouseButton1 or i.UserInputType == Enum.UserInputType.Touch) then
 			dragging, dragStart, startPos = true, i.Position, udBox.Position
 		end
 	end)
 	uis.InputChanged:Connect(function(i)
-		if dragging and (i.UserInputType == Enum.UserInputType.MouseMovement or i.UserInputType == Enum.UserInputType.Touch) then
+		if dragging and not dpadLocked and (i.UserInputType == Enum.UserInputType.MouseMovement or i.UserInputType == Enum.UserInputType.Touch) then
 			local d = i.Position - dragStart
 			udBox.Position = UDim2.new(startPos.X.Scale, startPos.X.Offset + d.X, startPos.Y.Scale, startPos.Y.Offset + d.Y)
 		end
