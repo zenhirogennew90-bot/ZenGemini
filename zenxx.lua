@@ -489,15 +489,73 @@ showTab(1)
 local openBtn = Instance.new("TextButton")
 openBtn.Size = UDim2.fromOffset(46, 46)
 openBtn.Position = UDim2.new(0, 12, 0.1, 0)
-openBtn.BackgroundColor3 = Color3.fromRGB(14, 14, 20)
-openBtn.Text = "ZF"
-openBtn.Font = Enum.Font.GothamBlack
-openBtn.TextSize = 16
-openBtn.TextColor3 = Color3.new(1, 1, 1)
+openBtn.BackgroundColor3 = Color3.fromRGB(16, 14, 26)
+openBtn.Text = ""
 openBtn.Parent = gui
 openBtn:SetAttribute("NoDragSound", true)
 corner(openBtn, 23)
 addStroke(openBtn, 2.5, 0.15)
+
+do
+	local bgGrad = Instance.new("UIGradient")
+	bgGrad.Color = ColorSequence.new({
+		ColorSequenceKeypoint.new(0, Color3.fromRGB(32, 18, 52)),
+		ColorSequenceKeypoint.new(0.5, Color3.fromRGB(12, 16, 28)),
+		ColorSequenceKeypoint.new(1, Color3.fromRGB(14, 38, 48)),
+	})
+	bgGrad.Rotation = 45
+	bgGrad.Parent = openBtn
+
+	local shard1 = Instance.new("Frame")
+	shard1.Size = UDim2.fromOffset(28, 28)
+	shard1.Position = UDim2.fromScale(0.5, 0.5)
+	shard1.AnchorPoint = Vector2.new(0.5, 0.5)
+	shard1.Rotation = 25
+	shard1.BackgroundTransparency = 1
+	shard1.Parent = openBtn
+	corner(shard1, 7)
+	local st1 = Instance.new("UIStroke")
+	st1.Color = Color3.fromRGB(0, 240, 255)
+	st1.Thickness = 1.4
+	st1.Transparency = 0.35
+	st1.Parent = shard1
+
+	local shard2 = Instance.new("Frame")
+	shard2.Size = UDim2.fromOffset(26, 26)
+	shard2.Position = UDim2.fromScale(0.5, 0.5)
+	shard2.AnchorPoint = Vector2.new(0.5, 0.5)
+	shard2.Rotation = -20
+	shard2.BackgroundTransparency = 1
+	shard2.Parent = openBtn
+	corner(shard2, 6)
+	local st2 = Instance.new("UIStroke")
+	st2.Color = Color3.fromRGB(255, 55, 200)
+	st2.Thickness = 1.4
+	st2.Transparency = 0.35
+	st2.Parent = shard2
+
+	local zLbl = Instance.new("TextLabel")
+	zLbl.Size = UDim2.fromOffset(24, 24)
+	zLbl.Position = UDim2.fromOffset(9, 8)
+	zLbl.BackgroundTransparency = 1
+	zLbl.Text = "Z"
+	zLbl.Font = Enum.Font.GothamBlack
+	zLbl.TextSize = 20
+	zLbl.TextColor3 = Color3.fromRGB(0, 245, 255)
+	zLbl.Rotation = -8
+	zLbl.Parent = openBtn
+
+	local fLbl = Instance.new("TextLabel")
+	fLbl.Size = UDim2.fromOffset(24, 24)
+	fLbl.Position = UDim2.fromOffset(17, 15)
+	fLbl.BackgroundTransparency = 1
+	fLbl.Text = "F"
+	fLbl.Font = Enum.Font.GothamBlack
+	fLbl.TextSize = 18
+	fLbl.TextColor3 = Color3.fromRGB(255, 65, 205)
+	fLbl.Rotation = 8
+	fLbl.Parent = openBtn
+end
 
 do
 	local dragging, activeTouch, dragStart, startAbs = false, nil, nil, nil
@@ -2360,16 +2418,16 @@ do
 								line.Parent = tracerFolder
 								tracerLines[plr] = line
 							end
-							local studDist = (root.Position - camera.CFrame.Position).Magnitude
-							local triColor = (studDist < 50 and Color3.fromRGB(255, 45, 85))
-								or (studDist < 150 and Color3.fromRGB(255, 230, 35))
-								or Color3.fromRGB(235, 55, 255)
+							local phase = math.floor(tick() * 3) % 3
+							local triColor = (phase == 0 and Color3.fromRGB(255, 45, 95))
+								or (phase == 1 and Color3.fromRGB(0, 245, 255))
+								or Color3.fromRGB(255, 235, 35)
 							local mid = (origin + dest) * 0.5
 							line.Position = UDim2.fromOffset(mid.X, mid.Y)
 							line.Size = UDim2.fromOffset(dist, target and 2.5 or 1.8)
 							line.Rotation = math.deg(math.atan2(delta.Y, delta.X))
 							line.BackgroundColor3 = triColor
-							line.BackgroundTransparency = target and 0.08 or 0.2
+							line.BackgroundTransparency = target and 0.08 or 0.18
 							line.Visible = true
 						elseif tracerLines[plr] then
 							tracerLines[plr].Visible = false
@@ -5259,7 +5317,7 @@ end
 
 unloadHub = function()
 
-	for _, t in ipairs({ comboToggle, flyToggle, noclipToggle, ext.swimT, ext.parachuteT, ext.afT, ext.avT, ext.blastT, airToggle, infJumpToggle, speedToggle, attachToggle, spectateToggle, ext.followT, ext.orbitT, ext.aimT, ext.flingT, ext.f3T, ext.f1T, darkToggle, ext.timeT, espToggle, targetEspToggle, ext.tracerT, ext.tracerOnlyT, hbToggle, avatarToggle, skelToggle, gfxToggle, xToggle, ext.cleanT, ext.clickTpT, ext.respawnHereT, ext.antiAfkT, ext.spinT, ext.promptT, ext.autoClickT, ext.grabToolT, ext.fovT, ext.fakeStyleT, ext.exactScanT, ext.liveScanT, ext.scanEspT, ext.autoCollectT }) do
+	for _, t in ipairs({ comboToggle, flyToggle, noclipToggle, ext.swimT, ext.parachuteT, ext.afT, ext.avT, ext.blastT, airToggle, infJumpToggle, speedToggle, attachToggle, spectateToggle, ext.followT, ext.orbitT, ext.aimT, ext.flingT, ext.f3T, ext.f1T, darkToggle, ext.timeT, espToggle, targetEspToggle, ext.tracerT, ext.tracerOnlyT, hbToggle, avatarToggle, skelToggle, gfxToggle, xToggle, ext.cleanT, ext.clickTpT, ext.respawnHereT, ext.antiAfkT, ext.spinT, ext.promptT, ext.autoClickT, ext.grabToolT, ext.fovT, ext.exactScanT, ext.liveScanT, ext.scanEspT, ext.autoCollectT }) do
 	if t and t.on then pcall(t.set, false) end
 	end
 	tintTarget = 1
