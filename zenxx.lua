@@ -4737,30 +4737,23 @@ do
 
 	local fakeStyleOn = false
 	local savedStyleData = {}
-	local createdKorbloxMeshes = {}
 	local carryHeadFolder = nil
-	local origRightShoulderC0 = nil
 
-	local function clearCarryHead(char)
+	local function clearCarryHead()
 		if carryHeadFolder then
 			pcall(function() carryHeadFolder:Destroy() end)
 			carryHeadFolder = nil
-		end
-		if char and origRightShoulderC0 then
-			local rUpperArm = char:FindFirstChild("RightUpperArm")
-			local torso = char:FindFirstChild("Torso")
-			local sh = (rUpperArm and rUpperArm:FindFirstChild("RightShoulder")) or (torso and torso:FindFirstChild("Right Shoulder"))
-			if sh and sh:IsA("Motor6D") then
-				sh.C0 = origRightShoulderC0
-			end
-			origRightShoulderC0 = nil
 		end
 	end
 
 	local function applyFakeStyle(char, state)
 		if not char then return end
 		if state then
-			clearCarryHead(char)
+			clearCarryHead()
+			local folder = Instance.new("Folder")
+			folder.Name = "ZF_CarryHead"
+			folder.Parent = char
+			carryHeadFolder = folder
 
 			-- 1. Sembunyikan Kepala Asli & Kumpulkan Aksesoris Kepala
 			local head = char:FindFirstChild("Head")
@@ -4796,33 +4789,30 @@ do
 				end
 			end
 
-			-- 2. Buat Kloning Kepala & Rambut di Tangan Kanan + Pose Mengangkat
+			-- 2. Buat Kloning Kepala & Rambut di Tangan Kanan (Tanpa Mengubah Sendi Bahu)
 			local rHand = char:FindFirstChild("RightHand")
 			local rArmR6 = char:FindFirstChild("Right Arm")
 			local gripPart = rHand or rArmR6
 			if head and gripPart then
-				local folder = Instance.new("Folder")
-				folder.Name = "ZF_CarryHead"
-				folder.Parent = char
-				carryHeadFolder = folder
-
 				local fakeHead = head:Clone()
 				for _, c in ipairs(fakeHead:GetChildren()) do
-					if c:IsA("Motor6D") or c:IsA("Weld") or c:IsA("WeldConstraint") or c:IsA("Script") or c:IsA("LocalScript") then
+					if not (c:IsA("DataModelMesh") or c:IsA("Decal") or c:IsA("SurfaceAppearance")) then
 						c:Destroy()
 					end
 				end
 				fakeHead.Name = "CarriedHead"
 				fakeHead.Transparency = 0
 				fakeHead.CanCollide = false
+				fakeHead.CanTouch = false
+				fakeHead.CanQuery = false
 				fakeHead.Massless = true
 				for _, d in ipairs(fakeHead:GetChildren()) do
 					if d:IsA("Decal") then d.Transparency = 0 end
 				end
 
 				local gripOffset = rHand
-					and CFrame.new(0, 0.45, -0.35) * CFrame.Angles(math.rad(-15), math.rad(15), 0)
-					or CFrame.new(0, -0.95, -0.45) * CFrame.Angles(math.rad(-75), 0, 0)
+					and CFrame.new(0, -0.35, -0.25) * CFrame.Angles(math.rad(-20), math.rad(15), 0)
+					or CFrame.new(0, -1.05, -0.25) * CFrame.Angles(math.rad(-20), math.rad(15), 0)
 				fakeHead.CFrame = gripPart.CFrame * gripOffset
 				fakeHead.Parent = folder
 
@@ -4835,12 +4825,14 @@ do
 					local relCF = head.CFrame:ToObjectSpace(origHandle.CFrame)
 					local fakeAcc = origHandle:Clone()
 					for _, c in ipairs(fakeAcc:GetChildren()) do
-						if c:IsA("Weld") or c:IsA("WeldConstraint") or c:IsA("Motor6D") then
+						if not (c:IsA("DataModelMesh") or c:IsA("Decal") or c:IsA("SurfaceAppearance")) then
 							c:Destroy()
 						end
 					end
 					fakeAcc.Transparency = 0
 					fakeAcc.CanCollide = false
+					fakeAcc.CanTouch = false
+					fakeAcc.CanQuery = false
 					fakeAcc.Massless = true
 					fakeAcc.CFrame = fakeHead.CFrame * relCF
 					fakeAcc.Parent = folder
@@ -4850,74 +4842,56 @@ do
 					accWeld.Part1 = fakeAcc
 					accWeld.Parent = fakeAcc
 				end
-
-				local rUpperArm = char:FindFirstChild("RightUpperArm")
-				local torso = char:FindFirstChild("Torso")
-				local sh = (rUpperArm and rUpperArm:FindFirstChild("RightShoulder")) or (torso and torso:FindFirstChild("Right Shoulder"))
-				if sh and sh:IsA("Motor6D") then
-					if not origRightShoulderC0 then origRightShoulderC0 = sh.C0 end
-					sh.C0 = origRightShoulderC0 * CFrame.Angles(math.rad(105), math.rad(-10), math.rad(-15))
-				end
 			end
 
-			-- 3. Korblox: Kaki Kanan Runcing (R15 & R6)
+			-- 3. Korblox: Sembunyikan Betis & Telapak Kaki Kanan, Tempel Tulang Runcing Terpisah
 			local rUpper = char:FindFirstChild("RightUpperLeg")
 			local rLower = char:FindFirstChild("RightLowerLeg")
 			local rFoot = char:FindFirstChild("RightFoot")
 			local rLegR6 = char:FindFirstChild("Right Leg")
 
-			if rLower and rLower:IsA("BasePart") then
-				if savedStyleData[rLower] == nil then savedStyleData[rLower] = rLower.Transparency end
-				rLower.Transparency = 1
+			for _, legPart in ipairs({ rLower, rFoot, rLegR6 }) do
+				if legPart and legPart:IsA("BasePart") then
+					if savedStyleData[legPart] == nil then savedStyleData[legPart] = legPart.Transparency end
+					legPart.Transparency = 1
+				end
 			end
-			if rFoot and rFoot:IsA("BasePart") then
-				if savedStyleData[rFoot] == nil then savedStyleData[rFoot] = rFoot.Transparency end
-				rFoot.Transparency = 1
-			end
-			if rUpper and rUpper:IsA("BasePart") and not createdKorbloxMeshes[rUpper] then
+
+			local legAnchor = rUpper or rLegR6
+			if legAnchor and legAnchor:IsA("BasePart") then
+				local korbPart = Instance.new("Part")
+				korbPart.Name = "ZF_KorbloxPeg"
+				korbPart.Size = Vector3.new(0.8, 1.8, 0.8)
+				korbPart.Transparency = 0
+				korbPart.CanCollide = false
+				korbPart.CanTouch = false
+				korbPart.CanQuery = false
+				korbPart.Massless = true
+				korbPart.CFrame = legAnchor.CFrame * (rUpper and CFrame.new(0, -0.35, 0) or CFrame.new(0, 0.1, 0))
+				korbPart.Parent = folder
+
 				local m = Instance.new("SpecialMesh")
 				m.MeshType = Enum.MeshType.FileMesh
 				m.MeshId = "rbxassetid://902942093"
 				m.TextureId = "rbxassetid://902843398"
 				m.Scale = Vector3.new(1, 1, 1)
-				m.Parent = rUpper
-				createdKorbloxMeshes[rUpper] = m
-			elseif rLegR6 and rLegR6:IsA("BasePart") and not createdKorbloxMeshes[rLegR6] then
-				local m = Instance.new("SpecialMesh")
-				m.MeshType = Enum.MeshType.FileMesh
-				m.MeshId = "rbxassetid://902942093"
-				m.TextureId = "rbxassetid://902843398"
-				m.Scale = Vector3.new(1, 1, 1)
-				m.Parent = rLegR6
-				createdKorbloxMeshes[rLegR6] = m
+				m.Parent = korbPart
+
+				local kWeld = Instance.new("WeldConstraint")
+				kWeld.Part0 = legAnchor
+				kWeld.Part1 = korbPart
+				kWeld.Parent = korbPart
 			end
 		else
-			clearCarryHead(char)
+			clearCarryHead()
 			for obj, origTrans in pairs(savedStyleData) do
 				if obj and obj.Parent then
 					pcall(function() obj.Transparency = origTrans end)
 				end
 			end
 			table.clear(savedStyleData)
-			for _, m in pairs(createdKorbloxMeshes) do
-				if m and m.Parent then pcall(function() m:Destroy() end) end
-			end
-			table.clear(createdKorbloxMeshes)
 		end
 	end
-
-	RunService.Stepped:Connect(function()
-		if not fakeStyleOn then return end
-		local char = getChar()
-		if not char then return end
-		local rUpperArm = char:FindFirstChild("RightUpperArm")
-		local torso = char:FindFirstChild("Torso")
-		local sh = (rUpperArm and rUpperArm:FindFirstChild("RightShoulder")) or (torso and torso:FindFirstChild("Right Shoulder"))
-		if sh and sh:IsA("Motor6D") and origRightShoulderC0 then
-			sh.Transform = CFrame.new()
-			sh.C0 = origRightShoulderC0 * CFrame.Angles(math.rad(105), math.rad(-10), math.rad(-15))
-		end
-	end)
 
 	ext.fakeStyleT = addToggle(iB, "Headless & Korblox", function(on)
 		fakeStyleOn = on
@@ -4928,9 +4902,7 @@ do
 
 	track(player.CharacterAdded:Connect(function(char)
 		table.clear(savedStyleData)
-		table.clear(createdKorbloxMeshes)
 		carryHeadFolder = nil
-		origRightShoulderC0 = nil
 		if fakeStyleOn then
 			task.wait(0.35)
 			applyFakeStyle(char, true)
