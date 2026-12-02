@@ -4741,327 +4741,29 @@ do
 	end))
 end
 
--- TAB 3 DI LAYAR KE-2: REMOTE SPY & TOUCH SCANNER (Blok Mandiri)
-do
-	local spA, spB = ext.addTab2("REMOTE SPY")
-	local spyOn = false
-	local blockSelectedOn = false
-	local filterText = ""
-	local selectedRemote = nil
-	local selectedName = "-"
-	local spyLogs = {}
-	local spyHooked = false
-
-	local ignoreNames = {
-		CharacterSoundEvent = true,
-		DefaultServerSoundEvent = true,
-		SetCameraState = true,
-		LookDir = true,
-		UpdateMouse = true,
-	}
-
-	local function getInstPath(inst)
-		if not inst then return "nil" end
-		if inst == game then return "game" end
-		local parts = {}
-		local cur = inst
-		while cur and cur ~= game do
-			local name = cur.Name
-			if cur.Parent == game then
-				table.insert(parts, 1, 'game:GetService("' .. cur.ClassName .. '")')
-			elseif name:match("^[%a_][%w_]*$") then
-				table.insert(parts, 1, "." .. name)
-			else
-				table.insert(parts, 1, string.format("[%q]", name))
-			end
-			cur = cur.Parent
-		end
-		return table.concat(parts, "")
-	end
-
-	local function serVal(v, depth)
-		depth = depth or 0
-		if depth > 2 then return '"..."' end
-		local t = typeof(v)
-		if t == "string" then
-			return string.format("%q", v)
-		elseif t == "number" or t == "boolean" then
-			return tostring(v)
-		elseif t == "Instance" then
-			return getInstPath(v)
-		elseif t == "Vector3" then
-			return string.format("Vector3.new(%.2f, %.2f, %.2f)", v.X, v.Y, v.Z)
-		elseif t == "CFrame" then
-			local c = { v:GetComponents() }
-			return string.format("CFrame.new(%.2f, %.2f, %.2f)", c[1], c[2], c[3])
-		elseif t == "Color3" then
-			return string.format("Color3.fromRGB(%d, %d, %d)", math.floor(v.R * 255), math.floor(v.G * 255), math.floor(v.B * 255))
-		elseif t == "table" then
-			local out, n = {}, 0
-			for k, val in pairs(v) do
-				n += 1
-				if n > 5 then table.insert(out, "...") break end
-				local ks = (type(k) == "string" and k:match("^[%a_][%w_]*$")) and (k .. " = ") or ("[" .. serVal(k, depth + 1) .. "] = ")
-				table.insert(out, ks .. serVal(val, depth + 1))
-			end
-			return "{" .. table.concat(out, ", ") .. "}"
-		end
-		return tostring(v)
-	end
-
-	local function buildCallCode(rem, method, args)
-		local argStrs = {}
-		for i = 1, #args do
-			argStrs[i] = serVal(args[i], 0)
-		end
-		return string.format("%s:%s(%s)", getInstPath(rem), method, table.concat(argStrs, ", "))
-	end
-
-	local function recordCall(self, method, args)
-		if not spyOn or typeof(self) ~= "Instance" then return end
-		local rn = self.Name
-		if ignoreNames[rn] then return end
-		if filterText ~= "" and not string.find(string.lower(rn), filterText, 1, true) then return end
-		task.defer(function()
-			if not spyOn then return end
-			local code = buildCallCode(self, method, args)
-			table.insert(spyLogs, 1, {
-				kind = "remote",
-				remote = self,
-				name = rn,
-				method = method,
-				argc = #args,
-				code = code,
-			})
-			if #spyLogs > 14 then table.remove(spyLogs) end
-			if ext.refreshSpyList then ext.refreshSpyList() end
-		end)
-	end
-
-	local function installDualHook()
-		if spyHooked then return end
-		spyHooked = true
-		if hookmetamethod and getnamecallmethod and checkcaller then
-			pcall(function()
-				local oldNc
-				oldNc = hookmetamethod(game, "__namecall", function(self, ...)
-					local method = getnamecallmethod()
-					if not checkcaller() and (method == "FireServer" or method == "InvokeServer") then
-						if blockSelectedOn and selectedRemote and self == selectedRemote then
-							return nil
-						end
-						recordCall(self, method, { ... })
-					end
-					return oldNc(self, ...)
-				end)
-			end)
-		end
-		if hookfunction and checkcaller then
-			pcall(function()
-				local sampleRE = Instance.new("RemoteEvent")
-				local oldFire
-				oldFire = hookfunction(sampleRE.FireServer, function(self, ...)
-					if not checkcaller() and typeof(self) == "Instance" and self:IsA("RemoteEvent") then
-						if blockSelectedOn and selectedRemote and self == selectedRemote then
-							return nil
-						end
-						recordCall(self, "FireServer", { ... })
-					end
-					return oldFire(self, ...)
-				end)
-				sampleRE:Destroy()
-			end)
-			pcall(function()
-				local sampleRF = Instance.new("RemoteFunction")
-				local oldInv
-				oldInv = hookfunction(sampleRF.InvokeServer, function(self, ...)
-					if not checkcaller() and typeof(self) == "Instance" and self:IsA("RemoteFunction") then
-						if blockSelectedOn and selectedRemote and self == selectedRemote then
-							return nil
-						end
-						recordCall(self, "InvokeServer", { ... })
-					end
-					return oldInv(self, ...)
-				end)
-				sampleRF:Destroy()
-			end)
-		end
-	end
-
-	addHeader(spA, "KONTROL SPY & TOUCH")
-	ext.spyT = addToggle(spA, "Aktifkan Remote Spy", function(on)
-		if on and not (hookmetamethod or hookfunction) then
-			toast("Executor tidak mendukung Remote Spy!")
-			ext.spyT.set(false)
-			return
-		end
-		spyOn = on
-		if on then installDualHook() end
-		toast(on and "Remote Spy (Dual-Hook): AKTIF" or "Remote Spy: MATI")
-	end)
-
-	local filterBox = Instance.new("TextBox")
-	filterBox.Size = UDim2.new(1, 0, 0, 32)
-	filterBox.BackgroundColor3 = Color3.fromRGB(26, 26, 36)
-	filterBox.Font = Enum.Font.GothamBold
-	filterBox.TextSize = 12
-	filterBox.TextColor3 = Color3.new(1, 1, 1)
-	filterBox.PlaceholderText = "Filter nama remote / touch..."
-	filterBox.PlaceholderColor3 = Color3.fromRGB(130, 130, 150)
-	filterBox.Text = ""
-	filterBox.ClearTextOnFocus = false
-	filterBox.LayoutOrder = nextOrder()
-	filterBox.Parent = spA
-	corner(filterBox, 10)
-	addStroke(filterBox, 1.5, 0.25)
-	registerPanel(filterBox)
-
-	filterBox:GetPropertyChangedSignal("Text"):Connect(function()
-		filterText = string.lower((filterBox.Text:gsub("^%s+", ""):gsub("%s+$", "")))
-	end)
-
-	addButton(spA, "Scan Touch / Koin (Map)", function()
-		table.clear(spyLogs)
-		local found = 0
-		for _, d in ipairs(workspace:GetDescendants()) do
-			if d:IsA("TouchTransmitter") and d.Parent and d.Parent:IsA("BasePart") then
-				local part = d.Parent
-				local labelName = (part.Parent and part.Parent ~= workspace) and (part.Parent.Name .. "." .. part.Name) or part.Name
-				if filterText == "" or string.find(string.lower(labelName), filterText, 1, true) then
-					found += 1
-					local path = getInstPath(part)
-					local code = string.format(
-						'local p = %s\nlocal hrp = game.Players.LocalPlayer.Character.HumanoidRootPart\nfiretouchinterest(hrp, p, 0) task.wait() firetouchinterest(hrp, p, 1)',
-						path
-					)
-					table.insert(spyLogs, {
-						kind = "touch",
-						remote = part,
-						name = labelName,
-						method = "Touch",
-						argc = 0,
-						code = code,
-					})
-					if found >= 14 then break end
-				end
-			end
-		end
-		if ext.refreshSpyList then ext.refreshSpyList() end
-		toast(found > 0 and ("Ditemukan " .. found .. " objek Touch!") or "Tidak ada objek Touch ditemukan")
-	end)
-
-	local selInfo = Instance.new("TextLabel")
-	selInfo.Size = UDim2.new(1, 0, 0, 24)
-	selInfo.BackgroundTransparency = 1
-	selInfo.Text = "Terpilih: -"
-	selInfo.Font = Enum.Font.GothamBold
-	selInfo.TextSize = 11
-	selInfo.TextColor3 = Color3.fromRGB(160, 215, 255)
-	selInfo.TextXAlignment = Enum.TextXAlignment.Left
-	selInfo.TextTruncate = Enum.TextTruncate.AtEnd
-	selInfo.LayoutOrder = nextOrder()
-	selInfo.Parent = spA
-
-	ext.spyBlockT = addToggle(spA, "Blokir Remote Terpilih", function(on)
-		if on and not selectedRemote then
-			toast("Ketuk 1 remote di daftar kanan dulu!")
-			ext.spyBlockT.set(false)
-			return
-		end
-		blockSelectedOn = on
-		toast(on and ("Memblokir: " .. selectedName) or "Blokir remote dimatikan")
-	end)
-
-	addButton(spA, "Hapus Log Spy", function()
-		table.clear(spyLogs)
-		selectedRemote = nil
-		selectedName = "-"
-		selInfo.Text = "Terpilih: -"
-		if blockSelectedOn and ext.spyBlockT then ext.spyBlockT.set(false) end
-		if ext.refreshSpyList then ext.refreshSpyList() end
-		toast("Log dibersihkan")
-	end)
-
-	addHeader(spB, "LOG REMOTE & TOUCH (KETUK = SALIN)")
-	local logFrame = Instance.new("Frame")
-	logFrame.Size = UDim2.new(1, 0, 0, 0)
-	logFrame.AutomaticSize = Enum.AutomaticSize.Y
-	logFrame.BackgroundTransparency = 1
-	logFrame.LayoutOrder = nextOrder()
-	logFrame.Parent = spB
-
-	local logLayout = Instance.new("UIListLayout", logFrame)
-	logLayout.Padding = UDim.new(0, 5)
-	logLayout.SortOrder = Enum.SortOrder.LayoutOrder
-
-	ext.refreshSpyList = function()
-		for _, c in ipairs(logFrame:GetChildren()) do
-			if c:IsA("GuiObject") then c:Destroy() end
-		end
-		if #spyLogs == 0 then
-			local empty = Instance.new("TextLabel")
-			empty.Size = UDim2.new(1, 0, 0, 24)
-			empty.BackgroundTransparency = 1
-			empty.Text = "Belum ada log... (Coba Scan Touch)"
-			empty.Font = Enum.Font.GothamMedium
-			empty.TextSize = 11
-			empty.TextColor3 = Color3.fromRGB(140, 145, 170)
-			empty.TextXAlignment = Enum.TextXAlignment.Left
-			empty.Parent = logFrame
-			return
-		end
-		for idx, item in ipairs(spyLogs) do
-			local tag = (item.kind == "touch") and "[T]" or ((item.method == "FireServer") and "[E]" or "[F]")
-			local txt = (item.kind == "touch") and (tag .. " " .. item.name) or string.format("%s %s (%d arg)", tag, item.name, item.argc)
-			local col = (item.kind == "touch") and Color3.fromRGB(110, 245, 165)
-				or ((item.method == "FireServer") and Color3.fromRGB(255, 225, 110) or Color3.fromRGB(130, 215, 255))
-
-			local b = Instance.new("TextButton")
-			b.Size = UDim2.new(1, 0, 0, 30)
-			b.LayoutOrder = idx
-			b.BackgroundColor3 = (selectedRemote == item.remote) and Color3.fromRGB(50, 90, 170) or Color3.fromRGB(26, 26, 36)
-			b.Text = txt
-			b.Font = Enum.Font.GothamBold
-			b.TextSize = 11.5
-			b.TextColor3 = col
-			b.TextTruncate = Enum.TextTruncate.AtEnd
-			b.Parent = logFrame
-			corner(b, 8)
-			registerPanel(b)
-
-			b.MouseButton1Click:Connect(function()
-				selectedRemote = item.remote
-				selectedName = item.name
-				selInfo.Text = "Terpilih: " .. item.name
-				local copyFn = setclipboard or toclipboard
-				if copyFn then
-					pcall(copyFn, item.code)
-					toast("Kode disalin: " .. item.name)
-				else
-					toast("Dipilih: " .. item.name)
-				end
-				ext.refreshSpyList()
-			end)
-		end
-	end
-	ext.refreshSpyList()
-end
-
--- TAB 4 DI LAYAR KE-2: UNIVERSAL ITEM / OBJECT SCANNER (Blok Mandiri)
-
+-- TAB 3 DI LAYAR KE-2: UNIVERSAL REAL-TIME OBJECT SCANNER (Blok Mandiri)
 do
 	local scA, scB = ext.addTab2("SCANNER")
 	local scanQuery = ""
 	local scanResults = {}
+	local liveScanOn = false
 	local scanEspOn = false
 	local autoCollectOn = false
-	local scanEspObjs = {}
+	local espMap = {}
 
-	local function clearScanEsp()
-		for _, obj in ipairs(scanEspObjs) do
-			if obj and obj.Parent then pcall(function() obj:Destroy() end) end
+	local function removeEspFor(inst)
+		local entry = espMap[inst]
+		if entry then
+			if entry.hl then pcall(function() entry.hl:Destroy() end) end
+			if entry.bb then pcall(function() entry.bb:Destroy() end) end
+			espMap[inst] = nil
 		end
-		table.clear(scanEspObjs)
+	end
+
+	local function clearAllEsp()
+		for inst in pairs(espMap) do
+			removeEspFor(inst)
+		end
 	end
 
 	local function getTargetPart(inst)
@@ -5072,80 +4774,73 @@ do
 		return nil
 	end
 
-	local function applyScanEsp()
-		clearScanEsp()
-		if not scanEspOn then return end
+	local function syncScanEsp()
+		if not scanEspOn then
+			clearAllEsp()
+			return
+		end
+		local activeSet = {}
 		for _, item in ipairs(scanResults) do
-			local part = item.part
-			if part and part.Parent then
-				local hl = Instance.new("Highlight")
-				hl.Adornee = item.inst
-				hl.FillColor = Color3.fromRGB(255, 200, 45)
-				hl.OutlineColor = Color3.fromRGB(255, 255, 255)
-				hl.FillTransparency = 0.55
-				hl.DepthMode = Enum.HighlightDepthMode.AlwaysOnTop
-				hl.Parent = gui
-				table.insert(scanEspObjs, hl)
+			if item.inst and item.inst.Parent and item.part and item.part.Parent then
+				activeSet[item.inst] = true
+				if not espMap[item.inst] then
+					local hl = Instance.new("Highlight")
+					hl.Adornee = item.inst
+					hl.FillColor = Color3.fromRGB(255, 200, 45)
+					hl.OutlineColor = Color3.fromRGB(255, 255, 255)
+					hl.FillTransparency = 0.55
+					hl.DepthMode = Enum.HighlightDepthMode.AlwaysOnTop
+					hl.Parent = gui
 
-				local bb = Instance.new("BillboardGui")
-				bb.Adornee = part
-				bb.AlwaysOnTop = true
-				bb.Size = UDim2.fromOffset(110, 26)
-				bb.StudsOffset = Vector3.new(0, 2.2, 0)
-				bb.Parent = gui
-				table.insert(scanEspObjs, bb)
+					local bb = Instance.new("BillboardGui")
+					bb.Adornee = item.part
+					bb.AlwaysOnTop = true
+					bb.Size = UDim2.fromOffset(110, 26)
+					bb.StudsOffset = Vector3.new(0, 2.2, 0)
+					bb.Parent = gui
 
-				local lbl = Instance.new("TextLabel")
-				lbl.Size = UDim2.fromScale(1, 1)
-				lbl.BackgroundColor3 = Color3.fromRGB(16, 16, 24)
-				lbl.BackgroundTransparency = 0.3
-				lbl.Text = item.name
-				lbl.Font = Enum.Font.GothamBold
-				lbl.TextSize = 11
-				lbl.TextColor3 = Color3.fromRGB(255, 225, 95)
-				lbl.Parent = bb
-				corner(lbl, 6)
+					local lbl = Instance.new("TextLabel")
+					lbl.Size = UDim2.fromScale(1, 1)
+					lbl.BackgroundColor3 = Color3.fromRGB(16, 16, 24)
+					lbl.BackgroundTransparency = 0.3
+					lbl.Text = item.name
+					lbl.Font = Enum.Font.GothamBold
+					lbl.TextSize = 11
+					lbl.TextColor3 = Color3.fromRGB(255, 225, 95)
+					lbl.Parent = bb
+					corner(lbl, 6)
+
+					espMap[item.inst] = { hl = hl, bb = bb }
+				end
+			end
+		end
+		for inst in pairs(espMap) do
+			if not activeSet[inst] or not inst.Parent then
+				removeEspFor(inst)
 			end
 		end
 	end
 
-	addHeader(scA, "PENCARI OBJEK MAP")
-	local queryBox = Instance.new("TextBox")
-	queryBox.Size = UDim2.new(1, 0, 0, 32)
-	queryBox.BackgroundColor3 = Color3.fromRGB(26, 26, 36)
-	queryBox.Font = Enum.Font.GothamBold
-	queryBox.TextSize = 12
-	queryBox.TextColor3 = Color3.new(1, 1, 1)
-	queryBox.PlaceholderText = "Nama item (Coin, Chest, Key)..."
-	queryBox.PlaceholderColor3 = Color3.fromRGB(130, 130, 150)
-	queryBox.Text = ""
-	queryBox.ClearTextOnFocus = false
-	queryBox.LayoutOrder = nextOrder()
-	queryBox.Parent = scA
-	corner(queryBox, 10)
-	addStroke(queryBox, 1.5, 0.25)
-	registerPanel(queryBox)
-
-	queryBox:GetPropertyChangedSignal("Text"):Connect(function()
-		scanQuery = string.lower((queryBox.Text:gsub("^%s+", ""):gsub("%s+$", "")))
-	end)
-
 	local renderScanList
-	addButton(scA, "Scan Objek Map", function()
+	local function performScan()
 		table.clear(scanResults)
 		local _, myRoot = getChar()
 		local seen = {}
+		local plrChars = {}
+		for _, plr in ipairs(Players:GetPlayers()) do
+			if plr.Character then table.insert(plrChars, plr.Character) end
+		end
 
 		for _, d in ipairs(workspace:GetDescendants()) do
 			if d:IsA("BasePart") or d:IsA("Model") then
-				local isPlayerChar = false
-				for _, plr in ipairs(Players:GetPlayers()) do
-					if plr.Character and (d == plr.Character or d:IsDescendantOf(plr.Character)) then
-						isPlayerChar = true
+				local isPlr = false
+				for _, ch in ipairs(plrChars) do
+					if d == ch or d:IsDescendantOf(ch) then
+						isPlr = true
 						break
 					end
 				end
-				if not isPlayerChar then
+				if not isPlr then
 					local nm = d.Name
 					local match = false
 					if scanQuery ~= "" then
@@ -5156,7 +4851,7 @@ do
 
 					if match then
 						local part = getTargetPart(d)
-						if part and not seen[part] and part.Name ~= "AirwalkPlatform" then
+						if part and not seen[part] and part.Name ~= "AirwalkPlatform" and part.Name ~= "ZF_GhostScout" then
 							seen[part] = true
 							local dist = myRoot and math.floor((part.Position - myRoot.Position).Magnitude + 0.5) or 0
 							table.insert(scanResults, {
@@ -5175,29 +4870,78 @@ do
 		while #scanResults > 15 do table.remove(scanResults) end
 
 		if renderScanList then renderScanList() end
-		if scanEspOn then applyScanEsp() end
-		toast(#scanResults > 0 and ("Ditemukan " .. #scanResults .. " objek!") or "Objek tidak ditemukan")
+		syncScanEsp()
+	end
+
+	addHeader(scA, "SCANNER REAL-TIME")
+	local queryBox = Instance.new("TextBox")
+	queryBox.Size = UDim2.new(1, 0, 0, 32)
+	queryBox.BackgroundColor3 = Color3.fromRGB(26, 26, 36)
+	queryBox.Font = Enum.Font.GothamBold
+	queryBox.TextSize = 12
+	queryBox.TextColor3 = Color3.new(1, 1, 1)
+	queryBox.PlaceholderText = "Nama item (Coin, Chest, Key)..."
+	queryBox.PlaceholderColor3 = Color3.fromRGB(130, 130, 150)
+	queryBox.Text = ""
+	queryBox.ClearTextOnFocus = false
+	queryBox.LayoutOrder = nextOrder()
+	queryBox.Parent = scA
+	corner(queryBox, 10)
+	addStroke(queryBox, 1.5, 0.25)
+	registerPanel(queryBox)
+
+	queryBox:GetPropertyChangedSignal("Text"):Connect(function()
+		scanQuery = string.lower((queryBox.Text:gsub("^%s+", ""):gsub("%s+$", "")))
+		if liveScanOn then performScan() end
+	end)
+
+	ext.liveScanT = addToggle(scA, "Auto Scan Real-Time", function(on)
+		liveScanOn = on
+		if on then
+			performScan()
+			toast("Auto Scan Real-Time: AKTIF")
+		else
+			toast("Auto Scan Real-Time: MATI")
+		end
 	end)
 
 	ext.scanEspT = addToggle(scA, "ESP Hasil Scan", function(on)
 		scanEspOn = on
-		if on then
-			applyScanEsp()
+		if on and #scanResults == 0 then
+			performScan()
 		else
-			clearScanEsp()
+			syncScanEsp()
 		end
 	end)
 
 	ext.autoCollectT = addToggle(scA, "Auto Collect / TP Item", function(on)
 		autoCollectOn = on
 		if on and #scanResults == 0 then
-			toast("Tekan 'Scan Objek Map' dulu!")
-			ext.autoCollectT.set(false)
-			return
+			performScan()
 		end
 		toast(on and "Auto Collect: AKTIF" or "Auto Collect: MATI")
 	end)
 
+	addButton(scA, "Bersihkan Hasil Scan", function()
+		if ext.liveScanT and ext.liveScanT.on then ext.liveScanT.set(false) end
+		if ext.autoCollectT and ext.autoCollectT.on then ext.autoCollectT.set(false) end
+		if ext.scanEspT and ext.scanEspT.on then ext.scanEspT.set(false) end
+		table.clear(scanResults)
+		clearAllEsp()
+		if renderScanList then renderScanList() end
+		toast("Hasil scan dibersihkan")
+	end)
+
+	-- Loop Real-Time Scan setiap 0.8 detik saat Auto Scan aktif
+	task.spawn(function()
+		while task.wait(0.8) do
+			if liveScanOn then
+				pcall(performScan)
+			end
+		end
+	end)
+
+	-- Loop Auto Collect
 	task.spawn(function()
 		while task.wait(0.25) do
 			if autoCollectOn then
@@ -5225,7 +4969,7 @@ do
 		end
 	end)
 
-	addHeader(scB, "HASIL SCAN (KETUK = TP)")
+	addHeader(scB, "HASIL SCAN LIVE (KETUK = TP)")
 	local scanListFrame = Instance.new("Frame")
 	scanListFrame.Size = UDim2.new(1, 0, 0, 0)
 	scanListFrame.AutomaticSize = Enum.AutomaticSize.Y
@@ -5245,7 +4989,7 @@ do
 			local empty = Instance.new("TextLabel")
 			empty.Size = UDim2.new(1, 0, 0, 24)
 			empty.BackgroundTransparency = 1
-			empty.Text = "Belum ada hasil scan..."
+			empty.Text = "Nyalakan 'Auto Scan Real-Time'..."
 			empty.Font = Enum.Font.GothamMedium
 			empty.TextSize = 11
 			empty.TextColor3 = Color3.fromRGB(140, 145, 170)
@@ -5284,7 +5028,6 @@ end
 
 ----------------------------------------------------------------
 -- Respawn & Unload
-----------------------------------------------------------------
 
 track(player.CharacterAdded:Connect(function()
 	stopFly()
@@ -5419,7 +5162,7 @@ end
 
 unloadHub = function()
 
-	for _, t in ipairs({ comboToggle, flyToggle, noclipToggle, ext.swimT, ext.parachuteT, ext.afT, ext.avT, ext.blastT, airToggle, infJumpToggle, speedToggle, attachToggle, spectateToggle, ext.followT, ext.orbitT, ext.aimT, ext.flingT, ext.f3T, ext.f1T, darkToggle, ext.timeT, espToggle, targetEspToggle, ext.tracerT, ext.tracerOnlyT, hbToggle, avatarToggle, skelToggle, gfxToggle, xToggle, ext.cleanT, ext.clickTpT, ext.respawnHereT, ext.antiAfkT, ext.spinT, ext.promptT, ext.autoClickT, ext.grabToolT, ext.fovT, ext.fakeStyleT, ext.spyT, ext.spyBlockT, ext.scanEspT, ext.autoCollectT }) do
+	for _, t in ipairs({ comboToggle, flyToggle, noclipToggle, ext.swimT, ext.parachuteT, ext.afT, ext.avT, ext.blastT, airToggle, infJumpToggle, speedToggle, attachToggle, spectateToggle, ext.followT, ext.orbitT, ext.aimT, ext.flingT, ext.f3T, ext.f1T, darkToggle, ext.timeT, espToggle, targetEspToggle, ext.tracerT, ext.tracerOnlyT, hbToggle, avatarToggle, skelToggle, gfxToggle, xToggle, ext.cleanT, ext.clickTpT, ext.respawnHereT, ext.antiAfkT, ext.spinT, ext.promptT, ext.autoClickT, ext.grabToolT, ext.fovT, ext.fakeStyleT, ext.liveScanT, ext.scanEspT, ext.autoCollectT }) do
 	if t and t.on then pcall(t.set, false) end
 	end
 	tintTarget = 1
