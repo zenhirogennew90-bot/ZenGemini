@@ -2360,12 +2360,16 @@ do
 								line.Parent = tracerFolder
 								tracerLines[plr] = line
 							end
+							local studDist = (root.Position - camera.CFrame.Position).Magnitude
+							local triColor = (studDist < 50 and Color3.fromRGB(255, 45, 85))
+								or (studDist < 150 and Color3.fromRGB(255, 230, 35))
+								or Color3.fromRGB(235, 55, 255)
 							local mid = (origin + dest) * 0.5
 							line.Position = UDim2.fromOffset(mid.X, mid.Y)
-							line.Size = UDim2.fromOffset(dist, target and 2 or 1.3)
+							line.Size = UDim2.fromOffset(dist, target and 2.5 or 1.8)
 							line.Rotation = math.deg(math.atan2(delta.Y, delta.X))
-							line.BackgroundColor3 = target and Color3.fromRGB(255, 215, 60) or Color3.fromRGB(110, 220, 255)
-							line.BackgroundTransparency = target and 0.15 or 0.35
+							line.BackgroundColor3 = triColor
+							line.BackgroundTransparency = target and 0.08 or 0.2
 							line.Visible = true
 						elseif tracerLines[plr] then
 							tracerLines[plr].Visible = false
@@ -5266,54 +5270,6 @@ unloadHub = function()
 	pcall(function() getgenv().ZeFeraUnload = nil end)
 end
 pcall(function() getgenv().ZeFeraUnload = unloadHub end)
-
--- UPGRADE WARNA ESP TRACER: GRADASI 3 WARNA (Blok Mandiri)
-do
-	local c1 = Color3.fromRGB(0, 235, 255)   -- Cyan Elektrik
-	local c2 = Color3.fromRGB(165, 85, 255)  -- Ungu Neon
-	local c3 = Color3.fromRGB(255, 70, 175)  -- Pink Magenta
-
-	local function getTriColor(t)
-		local p = (t * 0.65) % 3
-		if p < 1 then
-			return c1:Lerp(c2, p)
-		elseif p < 2 then
-			return c2:Lerp(c3, p - 1)
-		else
-			return c3:Lerp(c1, p - 2)
-		end
-	end
-
-	track(RunService.RenderStepped:Connect(function()
-		local tracerActive = (ext.tracerT and ext.tracerT.on) or (ext.tracerOnlyT and ext.tracerOnlyT.on)
-		if not tracerActive then return end
-
-		local col = getTriColor(tick())
-
-		-- 1. Update Tracer berbasis GUI Frame (jika memakai Frame garis)
-		if gui then
-			for _, obj in ipairs(gui:GetDescendants()) do
-				if obj:IsA("Frame") and obj.Visible and string.find(string.lower(obj.Name), "tracer") then
-					obj.BackgroundColor3 = col
-				end
-			end
-		end
-
-		-- 2. Update Tracer berbasis Drawing API (jika disimpan di tabel ext)
-		for k, v in pairs(ext) do
-			if type(k) == "string" and string.find(string.lower(k), "tracer") and type(v) == "table" then
-				for _, item in pairs(v) do
-					local ln = (type(item) == "table" and item.line) or item
-					pcall(function()
-						if ln and ln.Visible ~= nil and ln.Color ~= nil then
-							ln.Color = col
-						end
-					end)
-				end
-			end
-		end
-	end))
-end
 
 setOpen(true)
 
