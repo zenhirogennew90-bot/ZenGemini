@@ -222,6 +222,40 @@ waNote.TextXAlignment = Enum.TextXAlignment.Left
 waNote.TextTruncate = Enum.TextTruncate.AtEnd
 waNote.Parent = header
 
+local uiSoundOn = true
+local clickSfx = Instance.new("Sound")
+clickSfx.Name = "ZF_ClickSfx"
+clickSfx.SoundId = "rbxassetid://6895079853"
+clickSfx.Volume = 0.55
+clickSfx.PlaybackSpeed = 1.15
+clickSfx.Parent = gui
+
+local function playClickSfx(pitch)
+	if not uiSoundOn or not clickSfx or not clickSfx.Parent then return end
+	clickSfx.PlaybackSpeed = pitch or 1.15
+	clickSfx:Play()
+end
+
+local hookedClickBtn = setmetatable({}, { __mode = "k" })
+local function attachClickSfx(inst)
+	if not inst:IsA("GuiButton") or hookedClickBtn[inst] then return end
+	hookedClickBtn[inst] = true
+	if inst:GetAttribute("NoDragSound") then
+		inst.MouseButton1Click:Connect(function() playClickSfx(1.25) end)
+	else
+		inst.InputBegan:Connect(function(i)
+			if i.UserInputType == Enum.UserInputType.Touch or i.UserInputType == Enum.UserInputType.MouseButton1 then
+				playClickSfx(1.15)
+			end
+		end)
+	end
+end
+
+for _, d in ipairs(gui:GetDescendants()) do
+	attachClickSfx(d)
+end
+gui.DescendantAdded:Connect(attachClickSfx)
+
 local closeBtn = Instance.new("TextButton")
 closeBtn.Size = UDim2.fromOffset(28, 28)
 closeBtn.Position = UDim2.new(1, -38, 0, 6)
@@ -3168,7 +3202,11 @@ end
 ----------------------------------------------------------------
 -- TAB 7: PENGATURAN
 ----------------------------------------------------------------
-addHeader(sA, "TAMPILAN MENU")
+addHeader(sA, "TAMPILAN & SUARA")
+local sfxToggle = addToggle(sA, "Suara Klik UI", function(on)
+	uiSoundOn = on
+end)
+sfxToggle.set(true)
 addSlider(sA, sA, "Transparansi Menu", 0, 80, 0, function(v) applyMenuTransparency(v / 100) end, "%")
 local maxW = math.max(420, math.floor(camera.ViewportSize.X - 20))
 addSlider(sA, sA, "Lebar Menu", 360, maxW, math.min(MENU_W, maxW), function(v)
