@@ -938,16 +938,23 @@ RunService.Stepped:Connect(function()
 		end
 	end
 	
-	-- CFrame bypass jika tertahan (didorong sedikit searah pandangan kamera)
-	if root and hum and hum.MoveDirection.Magnitude > 0 then
-		local cf = camera.CFrame
-		local fl = Vector3.new(cf.LookVector.X, 0, cf.LookVector.Z)
-		local fr = Vector3.new(cf.RightVector.X, 0, cf.RightVector.Z)
-		fl = fl.Magnitude > 0 and fl.Unit or Vector3.zero
-		fr = fr.Magnitude > 0 and fr.Unit or Vector3.zero
-		local dir = fl * hum.MoveDirection:Dot(fl) + fr * hum.MoveDirection:Dot(fr)
-		if dir.Magnitude > 0 then
-		   root.CFrame = root.CFrame + (dir.Unit * (hum.WalkSpeed * 0.015))
+	-- CFrame bypass MURNI D-PAD UI (Tanpa baca analog/MoveDirection)
+	if root and hum then
+		local moveX = (dPad.R and 1 or 0) - (dPad.L and 1 or 0)
+		local moveZ = (dPad.B and 1 or 0) - (dPad.F and 1 or 0)
+		
+		if moveX ~= 0 or moveZ ~= 0 then
+			local cf = camera.CFrame
+			local fl = Vector3.new(cf.LookVector.X, 0, cf.LookVector.Z)
+			local fr = Vector3.new(cf.RightVector.X, 0, cf.RightVector.Z)
+			fl = fl.Magnitude > 0 and fl.Unit or Vector3.zero
+			fr = fr.Magnitude > 0 and fr.Unit or Vector3.zero
+			
+			local dir = (fl * -moveZ) + (fr * moveX)
+			if dir.Magnitude > 0 then
+				-- Kecepatan tembus tembok mengikuti WalkSpeed
+				root.CFrame = root.CFrame + (dir.Unit * (hum.WalkSpeed * 0.015))
+			end
 		end
 	end
 end)
@@ -1460,7 +1467,7 @@ do
 	mkBtn("KANAN", 202, 100, "R", 0.7)
 
 	RunService.Heartbeat:Connect(function()
-    	local active = (flying == true) or (airwalk == true) or (ext.swim == true)
+    	local active = (flying == true) or (noclip == true) or (airwalk == true) or (ext.swim == true)
 		if udBox.Visible ~= active then
 			udBox.Visible = active
 			if not active then
