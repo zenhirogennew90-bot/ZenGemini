@@ -4745,6 +4745,9 @@ end
 do
 	local scA, scB = ext.addTab2("SCANNER")
 	local scanQuery = ""
+	local excludeQuery = ""
+	local exactMatchOn = false
+	local selectedTargetName = nil
 	local scanResults = {}
 	local liveScanOn = false
 	local scanEspOn = false
@@ -4842,11 +4845,22 @@ do
 				end
 				if not isPlr then
 					local nm = d.Name
+					local lowNm = string.lower(nm)
 					local match = false
 					if scanQuery ~= "" then
-						match = string.find(string.lower(nm), scanQuery, 1, true) ~= nil
+						if exactMatchOn then
+							match = (lowNm == scanQuery)
+						else
+							match = string.find(lowNm, scanQuery, 1, true) ~= nil
+						end
 					else
 						match = d:FindFirstChildOfClass("TouchTransmitter") ~= nil or d:FindFirstChildOfClass("ProximityPrompt") ~= nil
+					end
+
+					if match and excludeQuery ~= "" then
+						if string.find(lowNm, excludeQuery, 1, true) ~= nil then
+							match = false
+						end
 					end
 
 					if match then
@@ -4880,7 +4894,7 @@ do
 	queryBox.Font = Enum.Font.GothamBold
 	queryBox.TextSize = 12
 	queryBox.TextColor3 = Color3.new(1, 1, 1)
-	queryBox.PlaceholderText = "Nama item (Coin, Chest, Key)..."
+	queryBox.PlaceholderText = "Cari nama item (misal: Coin)..."
 	queryBox.PlaceholderColor3 = Color3.fromRGB(130, 130, 150)
 	queryBox.Text = ""
 	queryBox.ClearTextOnFocus = false
@@ -4892,6 +4906,32 @@ do
 
 	queryBox:GetPropertyChangedSignal("Text"):Connect(function()
 		scanQuery = string.lower((queryBox.Text:gsub("^%s+", ""):gsub("%s+$", "")))
+		if liveScanOn then performScan() end
+	end)
+
+	local excludeBox = Instance.new("TextBox")
+	excludeBox.Size = UDim2.new(1, 0, 0, 32)
+	excludeBox.BackgroundColor3 = Color3.fromRGB(26, 26, 36)
+	excludeBox.Font = Enum.Font.GothamBold
+	excludeBox.TextSize = 12
+	excludeBox.TextColor3 = Color3.new(1, 1, 1)
+	excludeBox.PlaceholderText = "Kecualikan kata (misal: Spawn)..."
+	excludeBox.PlaceholderColor3 = Color3.fromRGB(130, 130, 150)
+	excludeBox.Text = ""
+	excludeBox.ClearTextOnFocus = false
+	excludeBox.LayoutOrder = nextOrder()
+	excludeBox.Parent = scA
+	corner(excludeBox, 10)
+	addStroke(excludeBox, 1.5, 0.25)
+	registerPanel(excludeBox)
+
+	excludeBox:GetPropertyChangedSignal("Text"):Connect(function()
+		excludeQuery = string.lower((excludeBox.Text:gsub("^%s+", ""):gsub("%s+$", "")))
+		if liveScanOn then performScan() end
+	end)
+
+	ext.exactScanT = addToggle(scA, "Nama Persis (Exact)", function(on)
+		exactMatchOn = on
 		if liveScanOn then performScan() end
 	end)
 
@@ -4914,22 +4954,37 @@ do
 		end
 	end)
 
-	ext.autoCollectT = addToggle(scA, "Auto Collect / TP Item", function(on)
+	local selScanLbl = Instance.new("TextLabel")
+	selScanLbl.Size = UDim2.new(1, 0, 0, 22)
+	selScanLbl.BackgroundTransparency = 1
+	selScanLbl.Text = "Target Auto: Semua Hasil"
+	selScanLbl.Font = Enum.Font.GothamBold
+	selScanLbl.TextSize = 11
+	selScanLbl.TextColor3 = Color3.fromRGB(160, 215, 255)
+	selScanLbl.TextXAlignment = Enum.TextXAlignment.Left
+	selScanLbl.TextTruncate = Enum.TextTruncate.AtEnd
+	selScanLbl.LayoutOrder = nextOrder()
+	selScanLbl.Parent = scA
+
+	ext.autoCollectT = addToggle(scA, "Auto TP Nama Terpilih", function(on)
 		autoCollectOn = on
 		if on and #scanResults == 0 then
 			performScan()
 		end
-		toast(on and "Auto Collect: AKTIF" or "Auto Collect: MATI")
+		local targetDesc = selectedTargetName or "Semua Hasil"
+		toast(on and ("Auto TP (" .. targetDesc .. "): AKTIF") or "Auto TP: MATI")
 	end)
 
-	addButton(scA, "Bersihkan Hasil Scan", function()
+	addButton(scA, "Reset Pilihan & Scan", function()
 		if ext.liveScanT and ext.liveScanT.on then ext.liveScanT.set(false) end
 		if ext.autoCollectT and ext.autoCollectT.on then ext.autoCollectT.set(false) end
 		if ext.scanEspT and ext.scanEspT.on then ext.scanEspT.set(false) end
+		selectedTargetName = nil
+		selScanLbl.Text = "Target Auto: Semua Hasil"
 		table.clear(scanResults)
 		clearAllEsp()
 		if renderScanList then renderScanList() end
-		toast("Hasil scan dibersihkan")
+		toast("Scanner & pilihan direset")
 	end)
 
 	-- Loop Real-Time Scan setiap 0.8 detik saat Auto Scan aktif
@@ -4941,7 +4996,7 @@ do
 		end
 	end)
 
-	-- Loop Auto Collect
+	-- Loop Auto Collect khusus target terpilih
 	task.spawn(function()
 		while task.wait(0.25) do
 			if autoCollectOn then
@@ -4949,8 +5004,9 @@ do
 				if root then
 					for _, item in ipairs(scanResults) do
 						if not autoCollectOn then break end
+						local isTarget = (selectedTargetName == nil) or (item.name == selectedTargetName)
 						local p = item.part
-						if p and p.Parent then
+						if isTarget and p and p.Parent then
 							if firetouchinterest and p:FindFirstChildOfClass("TouchTransmitter") then
 								pcall(function()
 									firetouchinterest(root, p, 0)
@@ -4969,7 +5025,7 @@ do
 		end
 	end)
 
-	addHeader(scB, "HASIL SCAN LIVE (KETUK = TP)")
+	addHeader(scB, "HASIL LIVE (KETUK = PILIH & TP)")
 	local scanListFrame = Instance.new("Frame")
 	scanListFrame.Size = UDim2.new(1, 0, 0, 0)
 	scanListFrame.AutomaticSize = Enum.AutomaticSize.Y
@@ -4998,28 +5054,32 @@ do
 			return
 		end
 		for idx, item in ipairs(scanResults) do
+			local isChosen = (selectedTargetName == item.name)
 			local b = Instance.new("TextButton")
 			b.Size = UDim2.new(1, 0, 0, 28)
 			b.LayoutOrder = idx
-			b.BackgroundColor3 = Color3.fromRGB(26, 26, 36)
+			b.BackgroundColor3 = isChosen and Color3.fromRGB(50, 90, 170) or Color3.fromRGB(26, 26, 36)
 			b.Text = string.format("[%dm] %s", item.dist, item.name)
 			b.Font = Enum.Font.GothamBold
 			b.TextSize = 11.5
-			b.TextColor3 = Color3.fromRGB(255, 225, 110)
+			b.TextColor3 = isChosen and Color3.fromRGB(130, 235, 255) or Color3.fromRGB(255, 225, 110)
 			b.TextTruncate = Enum.TextTruncate.AtEnd
 			b.Parent = scanListFrame
 			corner(b, 8)
 			registerPanel(b)
 
 			b.MouseButton1Click:Connect(function()
+				selectedTargetName = item.name
+				selScanLbl.Text = "Target Auto: " .. item.name
 				local _, root = getChar()
 				if root and item.part and item.part.Parent then
 					root.AssemblyLinearVelocity = Vector3.zero
 					root.CFrame = item.part.CFrame + Vector3.new(0, 3, 0)
-					toast("TP ke " .. item.name)
+					toast("TP & Pilih: " .. item.name)
 				else
-					toast("Objek sudah hilang!")
+					toast("Dipilih: " .. item.name)
 				end
+				renderScanList()
 			end)
 		end
 	end
@@ -5162,7 +5222,7 @@ end
 
 unloadHub = function()
 
-	for _, t in ipairs({ comboToggle, flyToggle, noclipToggle, ext.swimT, ext.parachuteT, ext.afT, ext.avT, ext.blastT, airToggle, infJumpToggle, speedToggle, attachToggle, spectateToggle, ext.followT, ext.orbitT, ext.aimT, ext.flingT, ext.f3T, ext.f1T, darkToggle, ext.timeT, espToggle, targetEspToggle, ext.tracerT, ext.tracerOnlyT, hbToggle, avatarToggle, skelToggle, gfxToggle, xToggle, ext.cleanT, ext.clickTpT, ext.respawnHereT, ext.antiAfkT, ext.spinT, ext.promptT, ext.autoClickT, ext.grabToolT, ext.fovT, ext.fakeStyleT, ext.liveScanT, ext.scanEspT, ext.autoCollectT }) do
+	for _, t in ipairs({ comboToggle, flyToggle, noclipToggle, ext.swimT, ext.parachuteT, ext.afT, ext.avT, ext.blastT, airToggle, infJumpToggle, speedToggle, attachToggle, spectateToggle, ext.followT, ext.orbitT, ext.aimT, ext.flingT, ext.f3T, ext.f1T, darkToggle, ext.timeT, espToggle, targetEspToggle, ext.tracerT, ext.tracerOnlyT, hbToggle, avatarToggle, skelToggle, gfxToggle, xToggle, ext.cleanT, ext.clickTpT, ext.respawnHereT, ext.antiAfkT, ext.spinT, ext.promptT, ext.autoClickT, ext.grabToolT, ext.fovT, ext.fakeStyleT, ext.exactScanT, ext.liveScanT, ext.scanEspT, ext.autoCollectT }) do
 	if t and t.on then pcall(t.set, false) end
 	end
 	tintTarget = 1
