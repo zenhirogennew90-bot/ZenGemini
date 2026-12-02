@@ -53,7 +53,6 @@ local flying, noclip, airwalk, speedUp, unliJump = false, false, false, false, f
 local flyLockOn, flyLockCF = false, nil
 local espOn, hbOn, hbHide = false, false, false
 local hbSize, hbTrans = 12, 0.7
-local hbRgb, tintOn, tintStrength = false, false, 45
 local tpDepth = 8
 local attachOn, attachToggle, tpTarget = false, nil, nil
 local spectateOn, spectateToggle = false, nil
@@ -605,9 +604,6 @@ local function addHeader(parent, text)
 	l.TextXAlignment = Enum.TextXAlignment.Left
 	l.LayoutOrder = nextOrder()
 	l.Parent = parent
-end
-
-local function addNote(parent, text)
 end
 
 local function addToggle(parent, text, callback)
@@ -1735,10 +1731,9 @@ RunService.Heartbeat:Connect(function()
 	end
 end)
 
-addNote(tA, "Attach Bawah Tanah mengunci posisimu di bawah target. Aktifkan Spectate Target untuk memantau layar dari sudut pandang target.")
-
 addHeader(tB, "TP MANUAL TARGET")
-local tpTargetBtn = addButton(tB, "TP ke Target Pilihan", function()
+addButton(tB, "TP ke Target Pilihan", function()
+
 	local myRoot = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
 	if not myRoot then return end
 	if not (tpTarget and tpTarget.Parent and tpTarget.Character and tpTarget.Character:FindFirstChild("HumanoidRootPart")) then
@@ -2439,9 +2434,6 @@ do
 			end
 		end)
 	end
-	addNote(rB, "ESP Target menandai target pilihan (emas). Aktifkan Skeleton Hanya Target agar rangka hanya muncul pada target.")
-	refreshTargets()
-end
 
 addHeader(vA, "KAMERA")
 do
@@ -2481,7 +2473,7 @@ do
 end
 
 do
-	local camNoclipOn = false
+
 	local popperMod = nil
 	local origPopperUpdate = nil
 	local origOcclusion = player.DevCameraOcclusionMode
@@ -2504,7 +2496,7 @@ do
 	end
 
 	addToggle(vA, "Kamera Tembus Dinding", function(on)
-		camNoclipOn = on
+
 		if on then
 			origOcclusion = player.DevCameraOcclusionMode
 			pcall(function()
@@ -2569,7 +2561,7 @@ RunService.Heartbeat:Connect(function()
 		tintTarget = 1
 		return
 	end
-	local hbColor = hbRgb and Color3.fromHSV((tick() * 0.25) % 1, 1, 1) or Color3.fromRGB(255, 60, 120)
+	local hbColor = Color3.fromRGB(255, 60, 120)
 	local camPos = camera.CFrame.Position
 	local insideColor = nil
 	for _, plr in ipairs(Players:GetPlayers()) do
@@ -2636,7 +2628,6 @@ darkToggle = addToggle(oA, "Anti Gelap", function(on)
 		for k, v in pairs(savedLight) do Lighting[k] = v end
 	end
 end)
-addNote(oA, "Terangkan area gelap (fullbright). Pengaturan cahaya asli dikembalikan saat dimatikan.")
 
 do
 	local blurOn = false
@@ -2740,7 +2731,6 @@ avatarToggle = addToggle(oA, "Hide Avatar", function(on)
 	avatarHideOn = on
 	if not on then restoreAvatars() end
 end)
-addNote(oA, "Sembunyikan Avatar hanya berlaku di layarmu. Nyalakan Skeleton ESP di tab TARGET agar posisi pemain lain tetap terlihat sebagai rangka.")
 
 addHeader(oB, "PERFORMA")
 do
@@ -3096,9 +3086,7 @@ do
 	addPopup(pB, "TP Ghost", "TPG", function()
 	if ext.tpToGhost then ext.tpToGhost() end
 	end)
-	addNote(pB, "Nyalakan 'Popup ...' untuk memunculkan tombol melayang. Geser untuk memindahkan. Kunci posisinya lewat 'Kunci Pop-up' di tab POPUP.")
-end
-
+	
 ----------------------------------------------------------------
 -- TAB 7: PENGATURAN
 ----------------------------------------------------------------
@@ -3534,8 +3522,7 @@ do
 	end)
 
 	-- Interaksi klik
-	-- Suara & animasi paruh bebek (multi-ID publik anti-blokir)
-	local function playQuack(msg)
+		local function playQuack(msg)
 		toast(msg or "Kwek! 🦆")
 		TweenService:Create(duckBtn, TweenInfo.new(0.14, Enum.EasingStyle.Back, Enum.EasingDirection.Out), {
 			Size = UDim2.fromOffset(118, 108)
@@ -3552,11 +3539,6 @@ do
 			TweenService:Create(beakBot, TweenInfo.new(0.14), { Rotation = -2, Position = UDim2.fromOffset(86, 40) }):Play()
 		end)
 	end
-
-	-- Interaksi klik
-	duckBtn.MouseButton1Click:Connect(function()
-		playQuack("Kwek! 🦆 ZeFera Duck")
-	end)
 
 	addHeader(dkB, "INFO LOGO")
 	local infoCard = Instance.new("Frame")
@@ -3654,6 +3636,9 @@ do
 end
 
 local function setOpen(v)
+	if v and ext.setOpen2 then
+		ext.setOpen2(false)
+	end
 	isOpen = v
 	if v then
 		main.Visible = true
@@ -3669,7 +3654,11 @@ local function setOpen(v)
 end
 
 openBtn.MouseButton1Click:Connect(function()
-	setOpen(not isOpen)
+	if ext.isOpen2 then
+		ext.setOpen2(false)
+	else
+		setOpen(not isOpen)
+	end
 end)
 closeBtn.MouseButton1Click:Connect(function() setOpen(false) end)
 
@@ -4321,10 +4310,6 @@ do
 	title2.TextXAlignment = Enum.TextXAlignment.Left
 	title2.Parent = header2
 	local titleGrad2 = Instance.new("UIGradient", title2)
-	RunService.RenderStepped:Connect(function()
-		titleGrad2.Color = titleGrad.Color
-		titleGrad2.Rotation = titleGrad.Rotation
-	end)
 
 	local closeBtn2 = Instance.new("TextButton")
 	closeBtn2.Size = UDim2.fromOffset(28, 28)
@@ -4461,6 +4446,7 @@ do
 	-- Fungsi Buka/Tutup Menu 2 (menghilangkan sementara Menu 1)
 	local function setOpen2(v)
 		isOpen2 = v
+		ext.isOpen2 = v
 		if v then
 			if isOpen then
 				setOpen(false)
@@ -4478,12 +4464,6 @@ do
 		end
 	end
 	ext.setOpen2 = setOpen2
-
-	openBtn.MouseButton1Click:Connect(function()
-		if isOpen2 then
-			setOpen2(false)
-		end
-	end)
 
 	toLayer2Btn.MouseButton1Click:Connect(function()
 		setOpen2(true)
@@ -4556,8 +4536,6 @@ do
 		end
 	end)
 
-	-- (Save Lokasi & TP ke Lokasi Tersimpan dihapus, digantikan Tab WAYPOINT+)
-
 	local respawnHereOn = false
 	local lastDeathCF = nil
 	ext.respawnHereT = addToggle(uA, "Respawn di Tempat", function(on)
@@ -4618,7 +4596,7 @@ do
 			root.CFrame = root.CFrame * CFrame.Angles(0, math.rad(spinSpeed * 60 * dt), 0)
 		end
 	end)
-	end
+end
 
 	-- TAB 2 DI LAYAR KE-2: INTERAKSI
 	do
@@ -4755,7 +4733,7 @@ do
 			folder.Parent = char
 			carryHeadFolder = folder
 
-			-- 1. Sembunyikan Kepala Asli & Kumpulkan Aksesoris Kepala
+			-- 1. Sembunyikan Kepala Asli & Kumpulkan Aksesoris
 			local head = char:FindFirstChild("Head")
 			local headAccHandles = {}
 			if head and head:IsA("BasePart") then
@@ -4789,14 +4767,16 @@ do
 				end
 			end
 
-			-- 2. Buat Kloning Kepala & Rambut di Tangan Kanan (Tanpa Mengubah Sendi Bahu)
+			-- 2. Buat Kepala & Rambut di Tangan Kanan (Metode CFrame Non-Fisika)
 			local rHand = char:FindFirstChild("RightHand")
 			local rArmR6 = char:FindFirstChild("Right Arm")
 			local gripPart = rHand or rArmR6
+			
 			if head and gripPart then
 				local fakeHead = head:Clone()
-				for _, c in ipairs(fakeHead:GetChildren()) do
-					if not (c:IsA("DataModelMesh") or c:IsA("Decal") or c:IsA("SurfaceAppearance")) then
+				-- Hapus SEMUA pengganggu fisika
+				for _, c in ipairs(fakeHead:GetDescendants()) do
+					if c:IsA("JointInstance") or c:IsA("Attachment") or c:IsA("Constraint") or c:IsA("BodyMover") or c:IsA("Script") then
 						c:Destroy()
 					end
 				end
@@ -4806,26 +4786,17 @@ do
 				fakeHead.CanTouch = false
 				fakeHead.CanQuery = false
 				fakeHead.Massless = true
+				fakeHead.Anchored = true -- WELD-FREE
 				for _, d in ipairs(fakeHead:GetChildren()) do
 					if d:IsA("Decal") then d.Transparency = 0 end
 				end
-
-				local gripOffset = rHand
-					and CFrame.new(0, -0.35, -0.25) * CFrame.Angles(math.rad(-20), math.rad(15), 0)
-					or CFrame.new(0, -1.05, -0.25) * CFrame.Angles(math.rad(-20), math.rad(15), 0)
-				fakeHead.CFrame = gripPart.CFrame * gripOffset
 				fakeHead.Parent = folder
 
-				local mainWeld = Instance.new("WeldConstraint")
-				mainWeld.Part0 = gripPart
-				mainWeld.Part1 = fakeHead
-				mainWeld.Parent = fakeHead
-
+				local fakeAccs = {}
 				for _, origHandle in ipairs(headAccHandles) do
-					local relCF = head.CFrame:ToObjectSpace(origHandle.CFrame)
 					local fakeAcc = origHandle:Clone()
-					for _, c in ipairs(fakeAcc:GetChildren()) do
-						if not (c:IsA("DataModelMesh") or c:IsA("Decal") or c:IsA("SurfaceAppearance")) then
+					for _, c in ipairs(fakeAcc:GetDescendants()) do
+						if c:IsA("JointInstance") or c:IsA("Attachment") or c:IsA("Constraint") or c:IsA("BodyMover") or c:IsA("Script") then
 							c:Destroy()
 						end
 					end
@@ -4834,17 +4805,33 @@ do
 					fakeAcc.CanTouch = false
 					fakeAcc.CanQuery = false
 					fakeAcc.Massless = true
-					fakeAcc.CFrame = fakeHead.CFrame * relCF
+					fakeAcc.Anchored = true -- WELD-FREE
 					fakeAcc.Parent = folder
-
-					local accWeld = Instance.new("WeldConstraint")
-					accWeld.Part0 = fakeHead
-					accWeld.Part1 = fakeAcc
-					accWeld.Parent = fakeAcc
+					table.insert(fakeAccs, {fake = fakeAcc, orig = origHandle})
 				end
+
+				-- RenderStepped Loop (Update posisi 60fps tanpa las)
+				local rsConn
+				rsConn = RunService.RenderStepped:Connect(function()
+					if not carryHeadFolder or not carryHeadFolder.Parent then
+						rsConn:Disconnect()
+						return
+					end
+					local gripOffset = rHand
+						and CFrame.new(0, -0.35, -0.25) * CFrame.Angles(math.rad(-20), math.rad(15), 0)
+						or CFrame.new(0, -1.05, -0.25) * CFrame.Angles(math.rad(-20), math.rad(15), 0)
+
+					local newHeadCF = gripPart.CFrame * gripOffset
+					fakeHead.CFrame = newHeadCF
+
+					for _, accPair in ipairs(fakeAccs) do
+						local relCF = head.CFrame:ToObjectSpace(accPair.orig.CFrame)
+						accPair.fake.CFrame = newHeadCF * relCF
+					end
+				end)
 			end
 
-			-- 3. Korblox: Sembunyikan Betis & Telapak Kaki Kanan, Tempel Tulang Runcing Terpisah
+			-- 3. Korblox Peg (Metode CFrame Non-Fisika)
 			local rUpper = char:FindFirstChild("RightUpperLeg")
 			local rLower = char:FindFirstChild("RightLowerLeg")
 			local rFoot = char:FindFirstChild("RightFoot")
@@ -4867,7 +4854,7 @@ do
 				korbPart.CanTouch = false
 				korbPart.CanQuery = false
 				korbPart.Massless = true
-				korbPart.CFrame = legAnchor.CFrame * (rUpper and CFrame.new(0, -0.35, 0) or CFrame.new(0, 0.1, 0))
+				korbPart.Anchored = true -- WELD-FREE
 				korbPart.Parent = folder
 
 				local m = Instance.new("SpecialMesh")
@@ -4877,10 +4864,14 @@ do
 				m.Scale = Vector3.new(1, 1, 1)
 				m.Parent = korbPart
 
-				local kWeld = Instance.new("WeldConstraint")
-				kWeld.Part0 = legAnchor
-				kWeld.Part1 = korbPart
-				kWeld.Parent = korbPart
+				local kConn
+				kConn = RunService.RenderStepped:Connect(function()
+					if not carryHeadFolder or not carryHeadFolder.Parent then
+						kConn:Disconnect()
+						return
+					end
+					korbPart.CFrame = legAnchor.CFrame * (rUpper and CFrame.new(0, -0.35, 0) or CFrame.new(0, 0.1, 0))
+				end)
 			end
 		else
 			clearCarryHead()
@@ -4908,7 +4899,6 @@ do
 			applyFakeStyle(char, true)
 		end
 	end))
-end
 
 -- TAB 3 DI LAYAR KE-2: UNIVERSAL REAL-TIME OBJECT SCANNER (Blok Mandiri)
 do
@@ -5498,8 +5488,7 @@ do
 	renderWpList()
 end
 
-----------------------------------------------------------------
--- Respawn & Unload
+-- Respawn & Unload --
 
 track(player.CharacterAdded:Connect(function()
 	stopFly()
@@ -5511,22 +5500,6 @@ end))
 do
 	local UserInputService = game:GetService("UserInputService")
 	local targetGui = gui
-	if not targetGui then
-		local roots = {game:GetService("CoreGui"), game:GetService("Players").LocalPlayer:FindFirstChild("PlayerGui")}
-		if type(gethui) == "function" then table.insert(roots, 1, gethui()) end
-		for _, root in ipairs(roots) do
-			if root then
-				for _, obj in ipairs(root:GetDescendants()) do
-					if obj:IsA("TextLabel") and tostring(obj.Text):find("ZEFERA HUB") then
-						targetGui = obj:FindFirstAncestorOfClass("ScreenGui")
-						break
-					end
-				end
-			end
-			if targetGui then break end
-		end
-	end
-
 	local refSF, hostFrame = nil, nil
 	if targetGui then
 		for _, v in ipairs(targetGui:GetDescendants()) do
