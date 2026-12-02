@@ -4772,9 +4772,35 @@ do
 	local function getTargetPart(inst)
 		if inst:IsA("BasePart") then return inst end
 		if inst:IsA("Model") then
+			if inst.PrimaryPart and inst.PrimaryPart.Transparency < 0.95 then
+				return inst.PrimaryPart
+			end
+			for _, p in ipairs(inst:GetDescendants()) do
+				if p:IsA("BasePart") and p.Transparency < 0.95 then
+					return p
+				end
+			end
 			return inst.PrimaryPart or inst:FindFirstChildWhichIsA("BasePart", true)
 		end
 		return nil
+	end
+
+	local function isItemValid(inst, part)
+		if not (inst and part) then return false end
+		if not (inst:IsDescendantOf(workspace) and part:IsDescendantOf(workspace)) then return false end
+		local voidY = workspace.FallenPartsDestroyHeight
+		if part.Position.Y <= (voidY + 5) or part.Position.Y > 15000 then return false end
+		if inst:IsA("BasePart") then
+			return inst.Transparency < 0.95
+		elseif inst:IsA("Model") then
+			for _, p in ipairs(inst:GetDescendants()) do
+				if p:IsA("BasePart") and p.Transparency < 0.95 then
+					return true
+				end
+			end
+			return false
+		end
+		return false
 	end
 
 	local function syncScanEsp()
@@ -4784,7 +4810,7 @@ do
 		end
 		local activeSet = {}
 		for _, item in ipairs(scanResults) do
-			if item.inst and item.inst.Parent and item.part and item.part.Parent then
+			if isItemValid(item.inst, item.part) then
 				activeSet[item.inst] = true
 				if not espMap[item.inst] then
 					local hl = Instance.new("Highlight")
@@ -4818,7 +4844,7 @@ do
 			end
 		end
 		for inst in pairs(espMap) do
-			if not activeSet[inst] or not inst.Parent then
+			if not activeSet[inst] or not inst:IsDescendantOf(workspace) then
 				removeEspFor(inst)
 			end
 		end
@@ -4865,7 +4891,7 @@ do
 
 					if match then
 						local part = getTargetPart(d)
-						if part and not seen[part] and part.Name ~= "AirwalkPlatform" and part.Name ~= "ZF_GhostScout" then
+						if part and not seen[part] and part.Name ~= "AirwalkPlatform" and part.Name ~= "ZF_GhostScout" and isItemValid(d, part) then
 							seen[part] = true
 							local dist = myRoot and math.floor((part.Position - myRoot.Position).Magnitude + 0.5) or 0
 							table.insert(scanResults, {
@@ -4996,7 +5022,7 @@ do
 		end
 	end)
 
-	-- Loop Auto Collect khusus target terpilih
+	-- Loop Auto Collect khusus target terpilih (hanya objek valid & terlihat)
 	task.spawn(function()
 		while task.wait(0.25) do
 			if autoCollectOn then
@@ -5006,7 +5032,7 @@ do
 						if not autoCollectOn then break end
 						local isTarget = (selectedTargetName == nil) or (item.name == selectedTargetName)
 						local p = item.part
-						if isTarget and p and p.Parent then
+						if isTarget and isItemValid(item.inst, p) then
 							if firetouchinterest and p:FindFirstChildOfClass("TouchTransmitter") then
 								pcall(function()
 									firetouchinterest(root, p, 0)
@@ -5018,6 +5044,11 @@ do
 								root.CFrame = p.CFrame + Vector3.new(0, 2.5, 0)
 								task.wait(0.18)
 							end
+							if not isItemValid(item.inst, p) then
+								removeEspFor(item.inst)
+							end
+						else
+							removeEspFor(item.inst)
 						end
 					end
 				end
@@ -5072,12 +5103,14 @@ do
 				selectedTargetName = item.name
 				selScanLbl.Text = "Target Auto: " .. item.name
 				local _, root = getChar()
-				if root and item.part and item.part.Parent then
+				if root and isItemValid(item.inst, item.part) then
 					root.AssemblyLinearVelocity = Vector3.zero
 					root.CFrame = item.part.CFrame + Vector3.new(0, 3, 0)
 					toast("TP & Pilih: " .. item.name)
 				else
-					toast("Dipilih: " .. item.name)
+					removeEspFor(item.inst)
+					toast("Objek kosong/hilang, dilewati!")
+					if liveScanOn then performScan() return end
 				end
 				renderScanList()
 			end)
