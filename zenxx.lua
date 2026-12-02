@@ -957,7 +957,7 @@ airToggle = addToggle(gA, "Airwalk", function(on)
 		if not (root and hum) then airwalk = false return end
 		airPart = Instance.new("Part")
 		airPart.Name = "AirwalkPlatform"
-		airPart.Size = Vector3.new(7, 1, 7)
+		airPart.Size = Vector3.new(10, 1, 10)
 		airPart.Anchored = true
 		airPart.CanCollide = true
 		airPart.Material = Enum.Material.Neon
@@ -965,8 +965,8 @@ airToggle = addToggle(gA, "Airwalk", function(on)
 		airPart.TopSurface = Enum.SurfaceType.Smooth
 		airPart.BottomSurface = Enum.SurfaceType.Smooth
 		airPart.Parent = workspace
-		local feet = (hum.RigType == Enum.HumanoidRigType.R15) and (hum.HipHeight + root.Size.Y / 2) or 3
-		platY = root.Position.Y - feet - airPart.Size.Y / 2
+		local feet = (hum.RigType == Enum.HumanoidRigType.R15) and (hum.HipHeight + (root.Size.Y * 0.5)) or 3.1
+		platY = root.Position.Y - feet - (airPart.Size.Y * 0.5)
 	else
 		destroyAir()
 	end
@@ -974,10 +974,14 @@ end)
 
 RunService.Heartbeat:Connect(function(dt)
 	if not (airwalk and airPart) then return end
-	local _, root = getChar()
-	if not root then return end
+	local _, root, hum = getChar()
+	if not (root and hum) then return end
 	if up then platY += 25 * dt end
 	if down then platY -= 25 * dt end
+	if hum.FloorMaterial == Enum.Material.Air and root.Position.Y < (platY + airPart.Size.Y * 0.5 - 1.5) and not (up or down) then
+		platY = root.Position.Y - ((hum.RigType == Enum.HumanoidRigType.R15) and (hum.HipHeight + root.Size.Y * 0.5) or 3.1) - (airPart.Size.Y * 0.5)
+	end
+	pcall(function() hum:SetStateEnabled(Enum.HumanoidStateType.FallingDown, false) end)
 	airPart.CFrame = CFrame.new(root.Position.X, platY, root.Position.Z)
 	airPart.Color = Color3.fromHSV((tick() * 0.25) % 1, 1, 1)
 end)
@@ -1379,7 +1383,8 @@ do
 	udBox.Name = "StealthFlyCtrl"
 	ext.udBox = udBox
 	udBox.Size = UDim2.fromOffset(300, 170)
-	udBox.Position = UDim2.new(0.5, -150, 0.6, 0)
+	udBox.AnchorPoint = Vector2.new(1, 0)
+	udBox.Position = UDim2.new(1, -14, 0.14, 0)
 	udBox.BackgroundColor3 = Color3.fromRGB(16, 18, 26)
 	udBox.BackgroundTransparency = 0.15
 	udBox.Visible = false
