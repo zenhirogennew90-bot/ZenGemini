@@ -1385,8 +1385,8 @@ do
 	local udBox = Instance.new("Frame")
 	udBox.Name = "StealthFlyCtrl"
 	ext.udBox = udBox
-	udBox.Size = UDim2.fromOffset(150, 118)
-	udBox.Position = UDim2.new(0.5, -75, 0.65, 0)
+	udBox.Size = UDim2.fromOffset(300, 170)
+	udBox.Position = UDim2.new(0.5, -150, 0.6, 0)
 	udBox.BackgroundColor3 = Color3.fromRGB(16, 18, 26)
 	udBox.BackgroundTransparency = 0.15
 	udBox.Visible = false
@@ -1396,11 +1396,11 @@ do
 
 	local udLabel = Instance.new("TextLabel")
 	udLabel.Size = UDim2.new(1, 0, 0, 20)
-	udLabel.Position = UDim2.fromOffset(0, 3)
+	udLabel.Position = UDim2.fromOffset(0, 4)
 	udLabel.BackgroundTransparency = 1
 	udLabel.Text = "STEALTH D-PAD"
 	udLabel.Font = Enum.Font.GothamBold
-	udLabel.TextSize = 10
+	udLabel.TextSize = 11
 	udLabel.TextColor3 = Color3.fromRGB(160, 195, 255)
 	udLabel.Parent = udBox
 
@@ -1424,7 +1424,7 @@ do
 
 	local function mkBtn(txt, xOff, yOff, key, phase)
 		local b = Instance.new("TextButton")
-		b.Size = UDim2.fromOffset(40, 36)
+		b.Size = UDim2.fromOffset(86, 56)
 		b.Position = UDim2.fromOffset(xOff, yOff)
 		b.BackgroundColor3 = Color3.fromRGB(26, 26, 36)
 		b.Text = txt
@@ -1450,13 +1450,14 @@ do
 		end)
 	end
 
-	-- Layout D-Pad WASD + Atas/Bawah
-	mkBtn("W", 55, 30, "F", 0.1)
-	mkBtn("A", 10, 72, "L", 0.3)
-	mkBtn("S", 55, 72, "B", 0.5)
-	mkBtn("D", 100, 72, "R", 0.7)
-	mkBtn("▲", 10, 30, "U", 0.4)
-	mkBtn("▼", 100, 30, "D", 0.8)
+	-- Layout D-Pad 2x Lipat
+	mkBtn("ATAS", 10, 32, "U", 0.4)
+	mkBtn("MAJU", 106, 32, "F", 0.1)
+	mkBtn("BAWAH", 202, 32, "D", 0.8)
+	
+	mkBtn("KIRI", 10, 100, "L", 0.3)
+	mkBtn("MUNDUR", 106, 100, "B", 0.5)
+	mkBtn("KANAN", 202, 100, "R", 0.7)
 
 	RunService.Heartbeat:Connect(function()
     	local active = (flying == true) or (airwalk == true) or (ext.swim == true)
