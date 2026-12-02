@@ -4556,27 +4556,7 @@ do
 		end
 	end)
 
-	local savedWaypoint = nil
-	addButton(uA, "Save Lokasi", function()
-		local _, root = getChar()
-		if root then
-			savedWaypoint = root.CFrame
-			toast("Lokasi berhasil disimpan!")
-		end
-	end)
-
-	addButton(uA, "TP ke Lokasi Tersimpan", function()
-		local _, root = getChar()
-		if not savedWaypoint then
-			toast("Belum ada lokasi tersimpan!")
-			return
-		end
-		if root then
-			root.AssemblyLinearVelocity = Vector3.zero
-			root.CFrame = savedWaypoint
-			toast("TP ke lokasi tersimpan!")
-		end
-	end)
+	-- (Save Lokasi & TP ke Lokasi Tersimpan dihapus, digantikan Tab WAYPOINT+)
 
 	local respawnHereOn = false
 	local lastDeathCF = nil
@@ -5181,6 +5161,219 @@ do
 	renderScanList()
 end
 
+-- TAB 4 DI LAYAR KE-2: WAYPOINT+ (Multi-Titik Permanen per-Map + Auto Loop TP)
+do
+	local wpA, wpB = ext.addTab2("WAYPOINT+")
+	local HttpService = game:GetService("HttpService")
+	local wpFile = "ZeFera_WP_" .. tostring(game.PlaceId) .. ".json"
+	local waypoints = {}
+	local loopWpOn = false
+	local loopDelay = 2
+
+	local function saveWaypointsToFile()
+		if type(writefile) == "function" then
+			pcall(function()
+				local raw = {}
+				for _, wp in ipairs(waypoints) do
+					table.insert(raw, { name = wp.name, x = wp.x, y = wp.y, z = wp.z })
+				end
+				writefile(wpFile, HttpService:JSONEncode(raw))
+			end)
+		end
+	end
+
+	local function loadWaypointsFromFile()
+		if type(isfile) == "function" and type(readfile) == "function" then
+			pcall(function()
+				if isfile(wpFile) then
+					local decoded = HttpService:JSONDecode(readfile(wpFile))
+					if type(decoded) == "table" then
+						table.clear(waypoints)
+						for _, wp in ipairs(decoded) do
+							if type(wp) == "table" and wp.x and wp.y and wp.z then
+								table.insert(waypoints, {
+									name = tostring(wp.name or ("Titik " .. (#waypoints + 1))),
+									x = tonumber(wp.x),
+									y = tonumber(wp.y),
+									z = tonumber(wp.z),
+								})
+							end
+						end
+					end
+				end
+			end)
+		end
+	end
+
+	loadWaypointsFromFile()
+
+	local renderWpList
+	addHeader(wpA, "TAMBAH & LOOP WAYPOINT")
+
+	local wpNameBox = Instance.new("TextBox")
+	wpNameBox.Size = UDim2.new(1, 0, 0, 32)
+	wpNameBox.BackgroundColor3 = Color3.fromRGB(26, 26, 36)
+	wpNameBox.Font = Enum.Font.GothamBold
+	wpNameBox.TextSize = 12
+	wpNameBox.TextColor3 = Color3.new(1, 1, 1)
+	wpNameBox.PlaceholderText = "Nama lokasi (opsional)..."
+	wpNameBox.PlaceholderColor3 = Color3.fromRGB(130, 130, 150)
+	wpNameBox.Text = ""
+	wpNameBox.ClearTextOnFocus = false
+	wpNameBox.LayoutOrder = nextOrder()
+	wpNameBox.Parent = wpA
+	corner(wpNameBox, 10)
+	addStroke(wpNameBox, 1.5, 0.25)
+	registerPanel(wpNameBox)
+
+	addButton(wpA, "+ Simpan Posisi Saat Ini", function()
+		local _, root = getChar()
+		if not root then
+			toast("Karakter belum siap!")
+			return
+		end
+		local label = wpNameBox.Text:gsub("^%s+", ""):gsub("%s+$", "")
+		if label == "" then
+			label = "Titik " .. tostring(#waypoints + 1)
+		end
+		local pos = root.Position
+		table.insert(waypoints, {
+			name = label,
+			x = math.floor(pos.X * 100 + 0.5) / 100,
+			y = math.floor(pos.Y * 100 + 0.5) / 100,
+			z = math.floor(pos.Z * 100 + 0.5) / 100,
+		})
+		wpNameBox.Text = ""
+		saveWaypointsToFile()
+		if renderWpList then renderWpList() end
+		toast("Disimpan: " .. label)
+	end)
+
+	ext.wpLoopT = addToggle(wpA, "Auto Loop TP (Berurutan)", function(on)
+		loopWpOn = on
+		if on and #waypoints == 0 then
+			toast("Daftar titik masih kosong!")
+		else
+			toast(on and "Auto Loop TP: AKTIF" or "Auto Loop TP: MATI")
+		end
+	end)
+
+	addSlider(wpA, wpA, "Jeda Loop TP", 0.5, 15, loopDelay, function(v)
+		loopDelay = v
+	end, "d", 10)
+
+	addButton(wpA, "Hapus Semua Titik", function()
+		if ext.wpLoopT and ext.wpLoopT.on then ext.wpLoopT.set(false) end
+		table.clear(waypoints)
+		saveWaypointsToFile()
+		if renderWpList then renderWpList() end
+		toast("Semua waypoint dihapus")
+	end)
+
+	-- Loop Otomatis Berpindah antar Titik
+	task.spawn(function()
+		local idx = 1
+		while task.wait(0.15) do
+			if loopWpOn and #waypoints > 0 then
+				if idx > #waypoints then idx = 1 end
+				local wp = waypoints[idx]
+				local _, root = getChar()
+				if wp and root then
+					root.AssemblyLinearVelocity = Vector3.zero
+					root.CFrame = CFrame.new(wp.x, wp.y, wp.z)
+				end
+				idx += 1
+				local elapsed = 0
+				while loopWpOn and elapsed < loopDelay do
+					task.wait(0.1)
+					elapsed += 0.1
+				end
+			else
+				idx = 1
+			end
+		end
+	end)
+
+	addHeader(wpB, "DAFTAR LOKASI TERSIMPAN")
+	local wpListFrame = Instance.new("Frame")
+	wpListFrame.Size = UDim2.new(1, 0, 0, 0)
+	wpListFrame.AutomaticSize = Enum.AutomaticSize.Y
+	wpListFrame.BackgroundTransparency = 1
+	wpListFrame.LayoutOrder = nextOrder()
+	wpListFrame.Parent = wpB
+
+	local wpListLayout = Instance.new("UIListLayout", wpListFrame)
+	wpListLayout.Padding = UDim.new(0, 5)
+	wpListLayout.SortOrder = Enum.SortOrder.LayoutOrder
+
+	renderWpList = function()
+		for _, c in ipairs(wpListFrame:GetChildren()) do
+			if c:IsA("GuiObject") then c:Destroy() end
+		end
+		if #waypoints == 0 then
+			local empty = Instance.new("TextLabel")
+			empty.Size = UDim2.new(1, 0, 0, 24)
+			empty.BackgroundTransparency = 1
+			empty.Text = "Belum ada titik tersimpan di map ini."
+			empty.Font = Enum.Font.GothamMedium
+			empty.TextSize = 11
+			empty.TextColor3 = Color3.fromRGB(140, 145, 170)
+			empty.TextXAlignment = Enum.TextXAlignment.Left
+			empty.Parent = wpListFrame
+			return
+		end
+		for i, wp in ipairs(waypoints) do
+			local row = Instance.new("Frame")
+			row.Size = UDim2.new(1, 0, 0, 30)
+			row.LayoutOrder = i
+			row.BackgroundColor3 = Color3.fromRGB(26, 26, 36)
+			row.Parent = wpListFrame
+			corner(row, 8)
+			registerPanel(row)
+
+			local tpBtn = Instance.new("TextButton")
+			tpBtn.Size = UDim2.new(1, -34, 1, 0)
+			tpBtn.Position = UDim2.fromOffset(0, 0)
+			tpBtn.BackgroundTransparency = 1
+			tpBtn.Text = string.format("  %d. %s", i, wp.name)
+			tpBtn.Font = Enum.Font.GothamBold
+			tpBtn.TextSize = 11.5
+			tpBtn.TextColor3 = Color3.fromRGB(130, 235, 255)
+			tpBtn.TextXAlignment = Enum.TextXAlignment.Left
+			tpBtn.TextTruncate = Enum.TextTruncate.AtEnd
+			tpBtn.Parent = row
+
+			tpBtn.MouseButton1Click:Connect(function()
+				local _, root = getChar()
+				if root then
+					root.AssemblyLinearVelocity = Vector3.zero
+					root.CFrame = CFrame.new(wp.x, wp.y, wp.z)
+					toast("TP: " .. wp.name)
+				end
+			end)
+
+			local delBtn = Instance.new("TextButton")
+			delBtn.Size = UDim2.fromOffset(26, 24)
+			delBtn.Position = UDim2.new(1, -29, 0.5, -12)
+			delBtn.BackgroundColor3 = Color3.fromRGB(165, 45, 65)
+			delBtn.Text = "X"
+			delBtn.Font = Enum.Font.GothamBlack
+			delBtn.TextSize = 11
+			delBtn.TextColor3 = Color3.new(1, 1, 1)
+			delBtn.Parent = row
+			corner(delBtn, 6)
+
+			delBtn.MouseButton1Click:Connect(function()
+				table.remove(waypoints, i)
+				saveWaypointsToFile()
+				renderWpList()
+				toast("Titik dihapus")
+			end)
+		end
+	end
+	renderWpList()
+end
+
 ----------------------------------------------------------------
 -- Respawn & Unload
 
@@ -5317,7 +5510,7 @@ end
 
 unloadHub = function()
 
-	for _, t in ipairs({ comboToggle, flyToggle, noclipToggle, ext.swimT, ext.parachuteT, ext.afT, ext.avT, ext.blastT, airToggle, infJumpToggle, speedToggle, attachToggle, spectateToggle, ext.followT, ext.orbitT, ext.aimT, ext.flingT, ext.f3T, ext.f1T, darkToggle, ext.timeT, espToggle, targetEspToggle, ext.tracerT, ext.tracerOnlyT, hbToggle, avatarToggle, skelToggle, gfxToggle, xToggle, ext.cleanT, ext.clickTpT, ext.respawnHereT, ext.antiAfkT, ext.spinT, ext.promptT, ext.autoClickT, ext.grabToolT, ext.fovT, ext.exactScanT, ext.liveScanT, ext.scanEspT, ext.autoCollectT }) do
+	for _, t in ipairs({ comboToggle, flyToggle, noclipToggle, ext.swimT, ext.parachuteT, ext.afT, ext.avT, ext.blastT, airToggle, infJumpToggle, speedToggle, attachToggle, spectateToggle, ext.followT, ext.orbitT, ext.aimT, ext.flingT, ext.f3T, ext.f1T, darkToggle, ext.timeT, espToggle, targetEspToggle, ext.tracerT, ext.tracerOnlyT, hbToggle, avatarToggle, skelToggle, gfxToggle, xToggle, ext.cleanT, ext.clickTpT, ext.respawnHereT, ext.antiAfkT, ext.spinT, ext.promptT, ext.autoClickT, ext.grabToolT, ext.fovT, ext.exactScanT, ext.liveScanT, ext.scanEspT, ext.autoCollectT, ext.wpLoopT }) do
 	if t and t.on then pcall(t.set, false) end
 	end
 	tintTarget = 1
