@@ -4736,48 +4736,203 @@ do
 	end)
 
 	local fakeStyleOn = false
-	local savedBodyParts = {}
+	local savedStyleData = {}
+	local createdKorbloxMeshes = {}
+	local carryHeadFolder = nil
+	local origRightShoulderC0 = nil
+
+	local function clearCarryHead(char)
+		if carryHeadFolder then
+			pcall(function() carryHeadFolder:Destroy() end)
+			carryHeadFolder = nil
+		end
+		if char and origRightShoulderC0 then
+			local rUpperArm = char:FindFirstChild("RightUpperArm")
+			local torso = char:FindFirstChild("Torso")
+			local sh = (rUpperArm and rUpperArm:FindFirstChild("RightShoulder")) or (torso and torso:FindFirstChild("Right Shoulder"))
+			if sh and sh:IsA("Motor6D") then
+				sh.C0 = origRightShoulderC0
+			end
+			origRightShoulderC0 = nil
+		end
+	end
+
 	local function applyFakeStyle(char, state)
 		if not char then return end
-		local targetsPart = { "Head", "RightUpperLeg", "RightLowerLeg", "RightFoot", "Right Leg" }
-		for _, name in ipairs(targetsPart) do
-			local p = char:FindFirstChild(name)
-			if p and p:IsA("BasePart") then
-				if state then
-					if savedBodyParts[p] == nil then savedBodyParts[p] = p.Transparency end
-					p.Transparency = 1
-				elseif savedBodyParts[p] ~= nil then
-					p.Transparency = savedBodyParts[p]
-					savedBodyParts[p] = nil
-				end
-			end
-		end
-		local head = char:FindFirstChild("Head")
-		if head then
-			for _, d in ipairs(head:GetChildren()) do
-				if d:IsA("Decal") then
-					if state then
-						if savedBodyParts[d] == nil then savedBodyParts[d] = d.Transparency end
+		if state then
+			clearCarryHead(char)
+
+			-- 1. Sembunyikan Kepala Asli & Kumpulkan Aksesoris Kepala
+			local head = char:FindFirstChild("Head")
+			local headAccHandles = {}
+			if head and head:IsA("BasePart") then
+				if savedStyleData[head] == nil then savedStyleData[head] = head.Transparency end
+				head.Transparency = 1
+				for _, d in ipairs(head:GetChildren()) do
+					if d:IsA("Decal") then
+						if savedStyleData[d] == nil then savedStyleData[d] = d.Transparency end
 						d.Transparency = 1
-					elseif savedBodyParts[d] ~= nil then
-						d.Transparency = savedBodyParts[d]
-						savedBodyParts[d] = nil
 					end
 				end
 			end
+
+			for _, acc in ipairs(char:GetChildren()) do
+				if acc:IsA("Accessory") then
+					local handle = acc:FindFirstChild("Handle")
+					if handle and handle:IsA("BasePart") then
+						local isHeadAcc = false
+						for _, att in ipairs(handle:GetChildren()) do
+							if att:IsA("Attachment") and (att.Name:find("Head") or att.Name:find("Hair") or att.Name:find("Hat") or att.Name:find("Face")) then
+								isHeadAcc = true
+								break
+							end
+						end
+						if isHeadAcc then
+							if savedStyleData[handle] == nil then savedStyleData[handle] = handle.Transparency end
+							handle.Transparency = 1
+							table.insert(headAccHandles, handle)
+						end
+					end
+				end
+			end
+
+			-- 2. Buat Kloning Kepala & Rambut di Tangan Kanan + Pose Mengangkat
+			local rHand = char:FindFirstChild("RightHand")
+			local rArmR6 = char:FindFirstChild("Right Arm")
+			local gripPart = rHand or rArmR6
+			if head and gripPart then
+				local folder = Instance.new("Folder")
+				folder.Name = "ZF_CarryHead"
+				folder.Parent = char
+				carryHeadFolder = folder
+
+				local fakeHead = head:Clone()
+				for _, c in ipairs(fakeHead:GetChildren()) do
+					if c:IsA("Motor6D") or c:IsA("Weld") or c:IsA("WeldConstraint") or c:IsA("Script") or c:IsA("LocalScript") then
+						c:Destroy()
+					end
+				end
+				fakeHead.Name = "CarriedHead"
+				fakeHead.Transparency = 0
+				fakeHead.CanCollide = false
+				fakeHead.Massless = true
+				for _, d in ipairs(fakeHead:GetChildren()) do
+					if d:IsA("Decal") then d.Transparency = 0 end
+				end
+
+				local gripOffset = rHand
+					and CFrame.new(0, 0.45, -0.35) * CFrame.Angles(math.rad(-15), math.rad(15), 0)
+					or CFrame.new(0, -0.95, -0.45) * CFrame.Angles(math.rad(-75), 0, 0)
+				fakeHead.CFrame = gripPart.CFrame * gripOffset
+				fakeHead.Parent = folder
+
+				local mainWeld = Instance.new("WeldConstraint")
+				mainWeld.Part0 = gripPart
+				mainWeld.Part1 = fakeHead
+				mainWeld.Parent = fakeHead
+
+				for _, origHandle in ipairs(headAccHandles) do
+					local relCF = head.CFrame:ToObjectSpace(origHandle.CFrame)
+					local fakeAcc = origHandle:Clone()
+					for _, c in ipairs(fakeAcc:GetChildren()) do
+						if c:IsA("Weld") or c:IsA("WeldConstraint") or c:IsA("Motor6D") then
+							c:Destroy()
+						end
+					end
+					fakeAcc.Transparency = 0
+					fakeAcc.CanCollide = false
+					fakeAcc.Massless = true
+					fakeAcc.CFrame = fakeHead.CFrame * relCF
+					fakeAcc.Parent = folder
+
+					local accWeld = Instance.new("WeldConstraint")
+					accWeld.Part0 = fakeHead
+					accWeld.Part1 = fakeAcc
+					accWeld.Parent = fakeAcc
+				end
+
+				local rUpperArm = char:FindFirstChild("RightUpperArm")
+				local torso = char:FindFirstChild("Torso")
+				local sh = (rUpperArm and rUpperArm:FindFirstChild("RightShoulder")) or (torso and torso:FindFirstChild("Right Shoulder"))
+				if sh and sh:IsA("Motor6D") then
+					if not origRightShoulderC0 then origRightShoulderC0 = sh.C0 end
+					sh.C0 = origRightShoulderC0 * CFrame.Angles(math.rad(105), math.rad(-10), math.rad(-15))
+				end
+			end
+
+			-- 3. Korblox: Kaki Kanan Runcing (R15 & R6)
+			local rUpper = char:FindFirstChild("RightUpperLeg")
+			local rLower = char:FindFirstChild("RightLowerLeg")
+			local rFoot = char:FindFirstChild("RightFoot")
+			local rLegR6 = char:FindFirstChild("Right Leg")
+
+			if rLower and rLower:IsA("BasePart") then
+				if savedStyleData[rLower] == nil then savedStyleData[rLower] = rLower.Transparency end
+				rLower.Transparency = 1
+			end
+			if rFoot and rFoot:IsA("BasePart") then
+				if savedStyleData[rFoot] == nil then savedStyleData[rFoot] = rFoot.Transparency end
+				rFoot.Transparency = 1
+			end
+			if rUpper and rUpper:IsA("BasePart") and not createdKorbloxMeshes[rUpper] then
+				local m = Instance.new("SpecialMesh")
+				m.MeshType = Enum.MeshType.FileMesh
+				m.MeshId = "rbxassetid://902942093"
+				m.TextureId = "rbxassetid://902843398"
+				m.Scale = Vector3.new(1, 1, 1)
+				m.Parent = rUpper
+				createdKorbloxMeshes[rUpper] = m
+			elseif rLegR6 and rLegR6:IsA("BasePart") and not createdKorbloxMeshes[rLegR6] then
+				local m = Instance.new("SpecialMesh")
+				m.MeshType = Enum.MeshType.FileMesh
+				m.MeshId = "rbxassetid://902942093"
+				m.TextureId = "rbxassetid://902843398"
+				m.Scale = Vector3.new(1, 1, 1)
+				m.Parent = rLegR6
+				createdKorbloxMeshes[rLegR6] = m
+			end
+		else
+			clearCarryHead(char)
+			for obj, origTrans in pairs(savedStyleData) do
+				if obj and obj.Parent then
+					pcall(function() obj.Transparency = origTrans end)
+				end
+			end
+			table.clear(savedStyleData)
+			for _, m in pairs(createdKorbloxMeshes) do
+				if m and m.Parent then pcall(function() m:Destroy() end) end
+			end
+			table.clear(createdKorbloxMeshes)
 		end
 	end
+
+	RunService.Stepped:Connect(function()
+		if not fakeStyleOn then return end
+		local char = getChar()
+		if not char then return end
+		local rUpperArm = char:FindFirstChild("RightUpperArm")
+		local torso = char:FindFirstChild("Torso")
+		local sh = (rUpperArm and rUpperArm:FindFirstChild("RightShoulder")) or (torso and torso:FindFirstChild("Right Shoulder"))
+		if sh and sh:IsA("Motor6D") and origRightShoulderC0 then
+			sh.Transform = CFrame.new()
+			sh.C0 = origRightShoulderC0 * CFrame.Angles(math.rad(105), math.rad(-10), math.rad(-15))
+		end
+	end)
 
 	ext.fakeStyleT = addToggle(iB, "Headless & Korblox", function(on)
 		fakeStyleOn = on
 		local char = getChar()
 		if char then applyFakeStyle(char, on) end
-		toast(on and "Headless & Korblox: AKTIF" or "Headless & Korblox: MATI")
+		toast(on and "Head in Hand + Korblox: AKTIF" or "Head in Hand + Korblox: MATI")
 	end)
 
 	track(player.CharacterAdded:Connect(function(char)
+		table.clear(savedStyleData)
+		table.clear(createdKorbloxMeshes)
+		carryHeadFolder = nil
+		origRightShoulderC0 = nil
 		if fakeStyleOn then
-			task.wait(0.3)
+			task.wait(0.35)
 			applyFakeStyle(char, true)
 		end
 	end))
@@ -5168,7 +5323,7 @@ do
 	local wpFile = "ZeFera_WP_" .. tostring(game.PlaceId) .. ".json"
 	local waypoints = {}
 	local loopWpOn = false
-	local loopDelay = 2
+	local loopDelay = 0.2
 
 	local function saveWaypointsToFile()
 		if type(writefile) == "function" then
@@ -5258,9 +5413,9 @@ do
 		end
 	end)
 
-	addSlider(wpA, wpA, "Jeda Loop TP", 0.5, 15, loopDelay, function(v)
+	addSlider(wpA, wpA, "Jeda Loop TP", 0.05, 10, loopDelay, function(v)
 		loopDelay = v
-	end, "d", 10)
+	end, "d", 100)
 
 	addButton(wpA, "Hapus Semua Titik", function()
 		if ext.wpLoopT and ext.wpLoopT.on then ext.wpLoopT.set(false) end
@@ -5270,10 +5425,10 @@ do
 		toast("Semua waypoint dihapus")
 	end)
 
-	-- Loop Otomatis Berpindah antar Titik
+	-- Loop Otomatis Berpindah antar Titik (Kecepatan Tinggi)
 	task.spawn(function()
 		local idx = 1
-		while task.wait(0.15) do
+		while true do
 			if loopWpOn and #waypoints > 0 then
 				if idx > #waypoints then idx = 1 end
 				local wp = waypoints[idx]
@@ -5283,13 +5438,10 @@ do
 					root.CFrame = CFrame.new(wp.x, wp.y, wp.z)
 				end
 				idx += 1
-				local elapsed = 0
-				while loopWpOn and elapsed < loopDelay do
-					task.wait(0.1)
-					elapsed += 0.1
-				end
+				task.wait(math.max(0.05, loopDelay))
 			else
 				idx = 1
+				task.wait(0.15)
 			end
 		end
 	end)
@@ -5510,7 +5662,7 @@ end
 
 unloadHub = function()
 
-	for _, t in ipairs({ comboToggle, flyToggle, noclipToggle, ext.swimT, ext.parachuteT, ext.afT, ext.avT, ext.blastT, airToggle, infJumpToggle, speedToggle, attachToggle, spectateToggle, ext.followT, ext.orbitT, ext.aimT, ext.flingT, ext.f3T, ext.f1T, darkToggle, ext.timeT, espToggle, targetEspToggle, ext.tracerT, ext.tracerOnlyT, hbToggle, avatarToggle, skelToggle, gfxToggle, xToggle, ext.cleanT, ext.clickTpT, ext.respawnHereT, ext.antiAfkT, ext.spinT, ext.promptT, ext.autoClickT, ext.grabToolT, ext.fovT, ext.exactScanT, ext.liveScanT, ext.scanEspT, ext.autoCollectT, ext.wpLoopT }) do
+	for _, t in ipairs({ comboToggle, flyToggle, noclipToggle, ext.swimT, ext.parachuteT, ext.afT, ext.avT, ext.blastT, airToggle, infJumpToggle, speedToggle, attachToggle, spectateToggle, ext.followT, ext.orbitT, ext.aimT, ext.flingT, ext.f3T, ext.f1T, darkToggle, ext.timeT, espToggle, targetEspToggle, ext.tracerT, ext.tracerOnlyT, hbToggle, avatarToggle, skelToggle, gfxToggle, xToggle, ext.cleanT, ext.clickTpT, ext.respawnHereT, ext.antiAfkT, ext.spinT, ext.promptT, ext.autoClickT, ext.grabToolT, ext.fovT, ext.fakeStyleT, ext.exactScanT, ext.liveScanT, ext.scanEspT, ext.autoCollectT, ext.wpLoopT }) do
 	if t and t.on then pcall(t.set, false) end
 	end
 	tintTarget = 1
