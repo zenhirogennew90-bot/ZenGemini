@@ -1399,10 +1399,26 @@ do
 	udLabel.TextColor3 = Color3.fromRGB(160, 195, 255)
 	udLabel.Parent = udBox
 
+		local dpadHidden = false
+
+	local hideDpadBtn = Instance.new("TextButton")
+	hideDpadBtn.Size = UDim2.fromOffset(22, 20)
+	hideDpadBtn.AnchorPoint = Vector2.new(1, 0)
+	hideDpadBtn.Position = UDim2.new(1, -10, 0, 4)
+	hideDpadBtn.BackgroundColor3 = Color3.fromRGB(135, 35, 50)
+	hideDpadBtn.Text = "X"
+	hideDpadBtn.Font = Enum.Font.GothamBold
+	hideDpadBtn.TextSize = 10
+	hideDpadBtn.TextColor3 = Color3.new(1, 1, 1)
+	hideDpadBtn.Parent = udBox
+	corner(hideDpadBtn, 6)
+	addStroke(hideDpadBtn, 1.2, 0.55)
+	registerPanel(hideDpadBtn)
+
 	local lockDpadBtn = Instance.new("TextButton")
 	lockDpadBtn.Size = UDim2.fromOffset(52, 20)
 	lockDpadBtn.AnchorPoint = Vector2.new(1, 0)
-	lockDpadBtn.Position = UDim2.new(1, -10, 0, 4)
+	lockDpadBtn.Position = UDim2.new(1, -36, 0, 4)
 	lockDpadBtn.BackgroundColor3 = Color3.fromRGB(28, 30, 44)
 	lockDpadBtn.Text = "KUNCI"
 	lockDpadBtn.Font = Enum.Font.GothamBold
@@ -1413,32 +1429,42 @@ do
 	addStroke(lockDpadBtn, 1.2, 0.35)
 	registerPanel(lockDpadBtn)
 
-	local dragging, dragStart, startPos
+	local dragging, dragInput, dragStart, startPos = false, nil, nil, nil
 	lockDpadBtn.MouseButton1Click:Connect(function()
 		dpadLocked = not dpadLocked
-		if dpadLocked then dragging = false end
+		if dpadLocked then dragging = false dragInput = nil end
 		lockDpadBtn.Text = dpadLocked and "TERKUNCI" or "KUNCI"
 		lockDpadBtn.BackgroundColor3 = dpadLocked and Color3.fromRGB(140, 45, 60) or Color3.fromRGB(28, 30, 44)
 		toast(dpadLocked and "Posisi D-Pad dikunci" or "Posisi D-Pad dibuka")
 	end)
 
+	hideDpadBtn.MouseButton1Click:Connect(function()
+		dpadHidden = true
+		udBox.Visible = false
+		up, down = false, false
+		for k in pairs(dPad) do dPad[k] = false end
+		toast("D-Pad disembunyikan (Matikan & nyalakan fitur untuk memunculkan)")
+	end)
+
 	udBox.InputBegan:Connect(function(i)
-		if not tpLocked and not dpadLocked and (i.UserInputType == Enum.UserInputType.MouseButton1 or i.UserInputType == Enum.UserInputType.Touch) then
-			dragging, dragStart, startPos = true, i.Position, udBox.Position
+		if not tpLocked and not dpadLocked and not dragging and (i.UserInputType == Enum.UserInputType.MouseButton1 or i.UserInputType == Enum.UserInputType.Touch) then
+			dragging, dragInput, dragStart, startPos = true, i, i.Position, udBox.Position
 		end
 	end)
 	uis.InputChanged:Connect(function(i)
-		if dragging and not dpadLocked and (i.UserInputType == Enum.UserInputType.MouseMovement or i.UserInputType == Enum.UserInputType.Touch) then
+		if dragging and not dpadLocked and (i == dragInput or i.UserInputType == Enum.UserInputType.MouseMovement) then
 			local d = i.Position - dragStart
 			udBox.Position = UDim2.new(startPos.X.Scale, startPos.X.Offset + d.X, startPos.Y.Scale, startPos.Y.Offset + d.Y)
 		end
 	end)
 	uis.InputEnded:Connect(function(i)
-		if i.UserInputType == Enum.UserInputType.MouseButton1 or i.UserInputType == Enum.UserInputType.Touch then
+		if i == dragInput then
 			dragging = false
+			dragInput = nil
 		end
 	end)
 
+	local dpadBtns = {}
 	local function mkBtn(txt, xOff, yOff, key, phase)
 		local b = Instance.new("TextButton")
 		b.Size = UDim2.fromOffset(86, 56)
@@ -1452,41 +1478,59 @@ do
 		corner(b, 9)
 		addStroke(b, 1.5, phase)
 		registerPanel(b)
-		local holding = false
+
+		local activeTouches = {}
+		local function syncState()
+			local pressed = next(activeTouches) ~= nil
+			dPad[key] = pressed
+			b.BackgroundColor3 = pressed and Color3.fromRGB(60, 90, 150) or Color3.fromRGB(26, 26, 36)
+		end
+
 		b.InputBegan:Connect(function(i)
 			if i.UserInputType == Enum.UserInputType.Touch or i.UserInputType == Enum.UserInputType.MouseButton1 then
-				holding = true; dPad[key] = true
-				b.BackgroundColor3 = Color3.fromRGB(60, 90, 150)
+				activeTouches[i] = true
+				syncState()
 			end
 		end)
 		uis.InputEnded:Connect(function(i)
-			if holding and (i.UserInputType == Enum.UserInputType.Touch or i.UserInputType == Enum.UserInputType.MouseButton1) then
-				holding = false; dPad[key] = false
-				b.BackgroundColor3 = Color3.fromRGB(26, 26, 36)
+			if activeTouches[i] then
+				activeTouches[i] = nil
+				syncState()
 			end
 		end)
+		table.insert(dpadBtns, { btn = b, touches = activeTouches, key = key })
 	end
 
 	-- Layout D-Pad 2x Lipat
 	mkBtn("ATAS", 10, 32, "U", 0.4)
 	mkBtn("MAJU", 106, 32, "F", 0.1)
 	mkBtn("BAWAH", 202, 32, "D", 0.8)
-	
+
 	mkBtn("KIRI", 10, 100, "L", 0.3)
 	mkBtn("MUNDUR", 106, 100, "B", 0.5)
 	mkBtn("KANAN", 202, 100, "R", 0.7)
 
+	local prevAnyActive = false
 	RunService.Heartbeat:Connect(function()
-    	local active = (flying == true) or (airwalk == true) or (ext.swim == true)
+    	local anyActive = (flying == true) or (airwalk == true) or (ext.swim == true)
+		if anyActive and not prevAnyActive then
+			dpadHidden = false
+		end
+		prevAnyActive = anyActive
+
+		local active = anyActive and not dpadHidden
 		if udBox.Visible ~= active then
 			udBox.Visible = active
 			if not active then
 				up, down = false, false
-				for k in pairs(dPad) do dPad[k] = false end
+				for _, item in ipairs(dpadBtns) do
+					table.clear(item.touches)
+					dPad[item.key] = false
+					item.btn.BackgroundColor3 = Color3.fromRGB(26, 26, 36)
+				end
 			end
 		end
 	end)
-end
 
 ----------------------------------------------------------------
 -- TAB 2: TELEPORT & ATTACH BAWAH TANAH
@@ -3601,6 +3645,24 @@ end
 -- Gerakan fly & buka/tutup menu
 ----------------------------------------------------------------
 do
+	local ctrlMod = nil
+	local function getAnalogVec()
+		if not ctrlMod then
+			pcall(function()
+				local ps = player:FindFirstChild("PlayerScripts")
+				local pm = ps and ps:FindFirstChild("PlayerModule")
+				if pm then ctrlMod = require(pm:WaitForChild("ControlModule")) end
+			end)
+		end
+		if ctrlMod and type(ctrlMod.GetMoveVector) == "function" then
+			local ok, mv = pcall(function() return ctrlMod:GetMoveVector() end)
+			if ok and typeof(mv) == "Vector3" then
+				return mv.Magnitude > 0.12 and mv or Vector3.zero
+			end
+		end
+		return Vector3.zero
+	end
+
 	RunService.RenderStepped:Connect(function()
 		if not flying then return end
 		local _, root, hum = getChar()
@@ -3611,13 +3673,15 @@ do
 
 		hum.AutoRotate = false
 		local cf = camera.CFrame
-		
-		-- Bypass Anti-Cheat: Menggunakan 100% UI State, memutuskan hook Roblox ControlModule
-		local moveX = (dPad.R and 1 or 0) - (dPad.L and 1 or 0)
-		local moveZ = (dPad.B and 1 or 0) - (dPad.F and 1 or 0)
+		local mv = getAnalogVec()
+
+		local padX = (dPad.R and 1 or 0) - (dPad.L and 1 or 0)
+		local padZ = (dPad.B and 1 or 0) - (dPad.F and 1 or 0)
+		local moveX = (padX ~= 0) and padX or mv.X
+		local moveZ = (padZ ~= 0) and padZ or mv.Z
 		local dir = Vector3.zero
 
-		if moveX ~= 0 or moveZ ~= 0 then
+		if math.abs(moveX) > 0.01 or math.abs(moveZ) > 0.01 then
 			if flyLockOn then
 				local lookFlat = Vector3.new(cf.LookVector.X, 0, cf.LookVector.Z)
 				local rightFlat = Vector3.new(cf.RightVector.X, 0, cf.RightVector.Z)
