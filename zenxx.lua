@@ -53,6 +53,7 @@ local flying, noclip, airwalk, speedUp, unliJump = false, false, false, false, f
 local flyLockOn, flyLockCF = false, nil
 local espOn, hbOn, hbHide = false, false, false
 local hbSize, hbTrans = 12, 0.7
+local tintOn, tintStrength = false, 45
 local tpDepth = 8
 local attachOn, attachToggle, tpTarget = false, nil, nil
 local spectateOn, spectateToggle = false, nil
@@ -2434,6 +2435,7 @@ do
 			end
 		end)
 	end
+end
 
 addHeader(vA, "KAMERA")
 do
@@ -3084,9 +3086,10 @@ do
 	addPopup(pB, "TP Acak", "TP", tpRandom)
 	addPopup(pB, "Bunuh Diri", "DEAD", doSuicide)
 	addPopup(pB, "TP Ghost", "TPG", function()
-	if ext.tpToGhost then ext.tpToGhost() end
+		if ext.tpToGhost then ext.tpToGhost() end
 	end)
-	
+end
+
 ----------------------------------------------------------------
 -- TAB 7: PENGATURAN
 ----------------------------------------------------------------
@@ -4899,6 +4902,7 @@ end
 			applyFakeStyle(char, true)
 		end
 	end))
+end
 
 -- TAB 3 DI LAYAR KE-2: UNIVERSAL REAL-TIME OBJECT SCANNER (Blok Mandiri)
 do
@@ -5606,7 +5610,6 @@ do
 end
 
 unloadHub = function()
-
 	for _, t in ipairs({ comboToggle, flyToggle, noclipToggle, ext.swimT, ext.parachuteT, ext.afT, ext.avT, ext.blastT, airToggle, infJumpToggle, speedToggle, attachToggle, spectateToggle, ext.followT, ext.orbitT, ext.aimT, ext.flingT, ext.f3T, ext.f1T, darkToggle, ext.timeT, espToggle, targetEspToggle, ext.tracerT, ext.tracerOnlyT, hbToggle, avatarToggle, skelToggle, gfxToggle, xToggle, ext.cleanT, ext.clickTpT, ext.respawnHereT, ext.antiAfkT, ext.spinT, ext.promptT, ext.autoClickT, ext.grabToolT, ext.fovT, ext.fakeStyleT, ext.exactScanT, ext.liveScanT, ext.scanEspT, ext.autoCollectT, ext.wpLoopT }) do
 	if t and t.on then pcall(t.set, false) end
 	end
