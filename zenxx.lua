@@ -4717,6 +4717,33 @@ do
 			root.CFrame = root.CFrame * CFrame.Angles(0, math.rad(spinSpeed * 60 * dt), 0)
 		end
 	end)
+
+	addHeader(uB, "MINIGAME & SCRIPT LUAR")
+
+	addButton(uB, "Main Catur", function()
+		toast("Memuat script catur...")
+		task.spawn(function()
+			local ok, err = pcall(function()
+				loadstring(game:HttpGet("https://raw.githubusercontent.com/Sariscute/scripts/refs/heads/main/Chess.com"))()
+			end)
+			if not ok then toast("Gagal memuat! Pastikan link script benar.") end
+		end)
+	end)
+
+	addButton(uB, "Load dari Clipboard", function()
+		local cb = (setclipboard and getclipboard) and getclipboard() or nil
+		if cb and cb ~= "" then
+			toast("Menjalankan script dari clipboard...")
+			task.spawn(function()
+				local ok, err = pcall(function()
+					loadstring(cb)()
+				end)
+				if not ok then toast("Gagal / Script tidak valid") end
+			end)
+		else
+			toast("Clipboard kosong / Executor tidak support")
+		end
+	end)
 end
 
 	-- TAB 2 DI LAYAR KE-2: INTERAKSI
