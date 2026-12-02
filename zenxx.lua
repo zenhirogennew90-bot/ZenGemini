@@ -49,6 +49,7 @@ end
 ----------------------------------------------------------------
 local flySpeed, walkSpeed = 60, 50
 local up, down = false, false
+local dPad = { F = false, B = false, L = false, R = false, U = false, D = false }
 local flying, noclip, airwalk, speedUp, unliJump = false, false, false, false, false
 local flyLockOn, flyLockCF = false, nil
 local espOn, hbOn, hbHide = false, false, false
@@ -1382,12 +1383,12 @@ end
 do
 	local uis = game:GetService("UserInputService")
 	local udBox = Instance.new("Frame")
-	udBox.Name = "MultiUpDown"
+	udBox.Name = "StealthFlyCtrl"
 	ext.udBox = udBox
-	udBox.Size = UDim2.fromOffset(146, 66)
-	udBox.Position = UDim2.new(0.5, -73, 0.78, 0)
+	udBox.Size = UDim2.fromOffset(150, 118)
+	udBox.Position = UDim2.new(0.5, -75, 0.65, 0)
 	udBox.BackgroundColor3 = Color3.fromRGB(16, 18, 26)
-	udBox.BackgroundTransparency = 0.12
+	udBox.BackgroundTransparency = 0.15
 	udBox.Visible = false
 	udBox.Parent = main.Parent
 	corner(udBox, 12)
@@ -1395,11 +1396,11 @@ do
 
 	local udLabel = Instance.new("TextLabel")
 	udLabel.Size = UDim2.new(1, 0, 0, 20)
-	udLabel.Position = UDim2.fromOffset(0, 2)
+	udLabel.Position = UDim2.fromOffset(0, 3)
 	udLabel.BackgroundTransparency = 1
-	udLabel.Text = "MULTI FUNGSI UPDOWN"
+	udLabel.Text = "STEALTH D-PAD"
 	udLabel.Font = Enum.Font.GothamBold
-	udLabel.TextSize = 9.5
+	udLabel.TextSize = 10
 	udLabel.TextColor3 = Color3.fromRGB(160, 195, 255)
 	udLabel.Parent = udBox
 
@@ -1421,12 +1422,12 @@ do
 		end
 	end)
 
-	local function mkFloat(text, xOff, phase, setter)
+	local function mkBtn(txt, xOff, yOff, key, phase)
 		local b = Instance.new("TextButton")
-		b.Size = UDim2.fromOffset(64, 36)
-		b.Position = UDim2.fromOffset(xOff, 24)
+		b.Size = UDim2.fromOffset(40, 36)
+		b.Position = UDim2.fromOffset(xOff, yOff)
 		b.BackgroundColor3 = Color3.fromRGB(26, 26, 36)
-		b.Text = text
+		b.Text = txt
 		b.Font = Enum.Font.GothamBold
 		b.TextSize = 12
 		b.TextColor3 = Color3.new(1, 1, 1)
@@ -1437,19 +1438,25 @@ do
 		local holding = false
 		b.InputBegan:Connect(function(i)
 			if i.UserInputType == Enum.UserInputType.Touch or i.UserInputType == Enum.UserInputType.MouseButton1 then
-				holding = true
-				setter(true)
+				holding = true; dPad[key] = true
+				b.BackgroundColor3 = Color3.fromRGB(60, 90, 150)
 			end
 		end)
 		uis.InputEnded:Connect(function(i)
 			if holding and (i.UserInputType == Enum.UserInputType.Touch or i.UserInputType == Enum.UserInputType.MouseButton1) then
-				holding = false
-				setter(false)
+				holding = false; dPad[key] = false
+				b.BackgroundColor3 = Color3.fromRGB(26, 26, 36)
 			end
 		end)
 	end
-	mkFloat("UP", 6, 0.6, function(v) up = v end)
-	mkFloat("DOWN", 76, 1.1, function(v) down = v end)
+
+	-- Layout D-Pad WASD + Atas/Bawah
+	mkBtn("W", 55, 30, "F", 0.1)
+	mkBtn("A", 10, 72, "L", 0.3)
+	mkBtn("S", 55, 72, "B", 0.5)
+	mkBtn("D", 100, 72, "R", 0.7)
+	mkBtn("▲", 10, 30, "U", 0.4)
+	mkBtn("▼", 100, 30, "D", 0.8)
 
 	RunService.Heartbeat:Connect(function()
     	local active = (flying == true) or (airwalk == true) or (ext.swim == true)
@@ -1457,6 +1464,7 @@ do
 			udBox.Visible = active
 			if not active then
 				up, down = false, false
+				for k in pairs(dPad) do dPad[k] = false end
 			end
 		end
 	end)
@@ -3575,24 +3583,6 @@ end
 -- Gerakan fly & buka/tutup menu
 ----------------------------------------------------------------
 do
-	local ctrlMod = nil
-	local function getAnalogVec()
-		if not ctrlMod then
-			pcall(function()
-				local ps = player:FindFirstChild("PlayerScripts")
-				local pm = ps and ps:FindFirstChild("PlayerModule")
-				if pm then ctrlMod = require(pm:WaitForChild("ControlModule")) end
-			end)
-		end
-		if ctrlMod and type(ctrlMod.GetMoveVector) == "function" then
-			local ok, mv = pcall(function() return ctrlMod:GetMoveVector() end)
-			if ok and typeof(mv) == "Vector3" then
-				return mv.Magnitude > 0.12 and mv or Vector3.zero
-			end
-		end
-		return Vector3.zero
-	end
-
 	RunService.RenderStepped:Connect(function()
 		if not flying then return end
 		local _, root, hum = getChar()
@@ -3603,23 +3593,26 @@ do
 
 		hum.AutoRotate = false
 		local cf = camera.CFrame
-		local mv = getAnalogVec()
+		
+		-- Bypass Anti-Cheat: Menggunakan 100% UI State, memutuskan hook Roblox ControlModule
+		local moveX = (dPad.R and 1 or 0) - (dPad.L and 1 or 0)
+		local moveZ = (dPad.B and 1 or 0) - (dPad.F and 1 or 0)
 		local dir = Vector3.zero
 
-		if mv.Magnitude > 0 then
+		if moveX ~= 0 or moveZ ~= 0 then
 			if flyLockOn then
 				local lookFlat = Vector3.new(cf.LookVector.X, 0, cf.LookVector.Z)
 				local rightFlat = Vector3.new(cf.RightVector.X, 0, cf.RightVector.Z)
 				lookFlat = lookFlat.Magnitude > 0 and lookFlat.Unit or Vector3.zero
 				rightFlat = rightFlat.Magnitude > 0 and rightFlat.Unit or Vector3.zero
-				dir = (lookFlat * -mv.Z) + (rightFlat * mv.X)
+				dir = (lookFlat * -moveZ) + (rightFlat * moveX)
 			else
-				dir = (cf.LookVector * -mv.Z) + (cf.RightVector * mv.X)
+				dir = (cf.LookVector * -moveZ) + (cf.RightVector * moveX)
 			end
 		end
 
-		if up then dir += Vector3.yAxis end
-		if down then dir -= Vector3.yAxis end
+		if up or dPad.U then dir += Vector3.yAxis end
+		if down or dPad.D then dir -= Vector3.yAxis end
 
 		if dir.Magnitude > 0.01 then
 			fly.lv.VectorVelocity = dir.Unit * flySpeed
