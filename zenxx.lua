@@ -1510,19 +1510,18 @@ do
 	mkBtn("MUNDUR", 106, 100, "B", 0.5)
 	mkBtn("KANAN", 202, 100, "R", 0.7)
 
-	local prevAnyActive = false
+	local prevFlyActive = false
 	RunService.Heartbeat:Connect(function()
-    	local anyActive = (flying == true) or (airwalk == true) or (ext.swim == true)
-		if anyActive and not prevAnyActive then
+		local flyNow = (flying == true)
+		if flyNow and not prevFlyActive then
 			dpadHidden = false
 		end
-		prevAnyActive = anyActive
+		prevFlyActive = flyNow
 
-		local active = anyActive and not dpadHidden
+		local active = flyNow and not dpadHidden
 		if udBox.Visible ~= active then
 			udBox.Visible = active
 			if not active then
-				up, down = false, false
 				for _, item in ipairs(dpadBtns) do
 					table.clear(item.touches)
 					dPad[item.key] = false
