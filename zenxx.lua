@@ -1531,6 +1531,7 @@ do
 			end
 		end
 	end)
+end
 
 ----------------------------------------------------------------
 -- TAB 2: TELEPORT & ATTACH BAWAH TANAH
