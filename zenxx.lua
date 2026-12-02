@@ -923,38 +923,24 @@ do
 	end)
 end
 
-RunService.Stepped:Connect(function()
+RunService.Stepped:Connect(function(_, dt)
 	if not noclip then return end
 	local char = player.Character
 	if not char then return end
 	local root = char:FindFirstChild("HumanoidRootPart")
 	local hum = char:FindFirstChildOfClass("Humanoid")
-	
-	if hum then hum:ChangeState(11) end
+
 	for _, p in ipairs(char:GetDescendants()) do
-		if p:IsA("BasePart") then
-			if p.CanCollide then p.CanCollide = false end
-			pcall(function() p.CollisionGroup = "NoclipGroup" end)
+		if p:IsA("BasePart") and p.CanCollide then
+			p.CanCollide = false
 		end
 	end
-	
-	-- CFrame bypass MURNI D-PAD UI (Tanpa baca analog/MoveDirection)
-	if root and hum then
-		local moveX = (dPad.R and 1 or 0) - (dPad.L and 1 or 0)
-		local moveZ = (dPad.B and 1 or 0) - (dPad.F and 1 or 0)
-		
-		if moveX ~= 0 or moveZ ~= 0 then
-			local cf = camera.CFrame
-			local fl = Vector3.new(cf.LookVector.X, 0, cf.LookVector.Z)
-			local fr = Vector3.new(cf.RightVector.X, 0, cf.RightVector.Z)
-			fl = fl.Magnitude > 0 and fl.Unit or Vector3.zero
-			fr = fr.Magnitude > 0 and fr.Unit or Vector3.zero
-			
-			local dir = (fl * -moveZ) + (fr * moveX)
-			if dir.Magnitude > 0 then
-				-- Kecepatan tembus tembok mengikuti WalkSpeed
-				root.CFrame = root.CFrame + (dir.Unit * (hum.WalkSpeed * 0.015))
-			end
+
+	if root and hum and hum.MoveDirection.Magnitude > 0.05 then
+		local stepDist = math.clamp((hum.WalkSpeed or 16) * (dt or 0.016) * 0.45, 0.02, 0.45)
+		local moveFlat = Vector3.new(hum.MoveDirection.X, 0, hum.MoveDirection.Z)
+		if moveFlat.Magnitude > 0.01 then
+			root.CFrame = root.CFrame + (moveFlat.Unit * stepDist)
 		end
 	end
 end)
@@ -1467,7 +1453,7 @@ do
 	mkBtn("KANAN", 202, 100, "R", 0.7)
 
 	RunService.Heartbeat:Connect(function()
-    	local active = (flying == true) or (noclip == true) or (airwalk == true) or (ext.swim == true)
+    	local active = (flying == true) or (airwalk == true) or (ext.swim == true)
 		if udBox.Visible ~= active then
 			udBox.Visible = active
 			if not active then
