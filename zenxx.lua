@@ -3217,6 +3217,96 @@ addSlider(sA, sA, "Lebar Menu", 360, maxW, math.min(MENU_W, maxW), function(v)
 end, " px")
 
 do
+	addHeader(sA, "WALLPAPER LOKAL")
+	local wpAlpha = 0.35
+	local assetFn = getcustomasset or getsynasset
+
+	local function createBgLayer(parent)
+		local img = Instance.new("ImageLabel")
+		img.Name = "ZF_Wallpaper"
+		img.Size = UDim2.fromScale(1, 1)
+		img.Position = UDim2.fromOffset(0, 0)
+		img.BackgroundTransparency = 1
+		img.ScaleType = Enum.ScaleType.Crop
+		img.ImageTransparency = wpAlpha
+		img.ZIndex = 0
+		img.Visible = false
+		img.Parent = parent
+		return img
+	end
+
+	local bgImg1 = createBgLayer(main)
+	ext.bgImg1 = bgImg1
+
+	local wpBox = Instance.new("TextBox")
+	wpBox.Size = UDim2.new(1, 0, 0, 32)
+	wpBox.BackgroundColor3 = Color3.fromRGB(26, 26, 36)
+	wpBox.Font = Enum.Font.GothamBold
+	wpBox.TextSize = 12
+	wpBox.TextColor3 = Color3.new(1, 1, 1)
+	wpBox.PlaceholderText = "Nama file (contoh: bg.jpg)"
+	wpBox.PlaceholderColor3 = Color3.fromRGB(130, 130, 150)
+	wpBox.Text = ""
+	wpBox.ClearTextOnFocus = false
+	wpBox.LayoutOrder = nextOrder()
+	wpBox.Parent = sA
+	corner(wpBox, 10)
+	addStroke(wpBox, 1.5, 0.25)
+	registerPanel(wpBox)
+
+	ext.applyWallpaper = function(fileName)
+		local clean = tostring(fileName or ""):gsub("^%s+", ""):gsub("%s+$", "")
+		if clean == "" then
+			bgImg1.Visible = false
+			if ext.bgImg2 then ext.bgImg2.Visible = false end
+			ext.wpFileName = ""
+			return
+		end
+		if type(assetFn) ~= "function" then
+			toast("Executor tidak mendukung getcustomasset")
+			return
+		end
+		local fullPath = "ZeFera/" .. clean
+		if isfile and not isfile(fullPath) then
+			toast("File tidak ada di ZeFera/" .. clean)
+			return
+		end
+		local ok, assetId = pcall(assetFn, fullPath)
+		if ok and assetId then
+			ext.wpFileName = clean
+			wpBox.Text = clean
+			bgImg1.Image = assetId
+			bgImg1.ImageTransparency = wpAlpha
+			bgImg1.Visible = true
+			if ext.bgImg2 then
+				ext.bgImg2.Image = assetId
+				ext.bgImg2.ImageTransparency = wpAlpha
+				ext.bgImg2.Visible = true
+			end
+			toast("Wallpaper dipasang: " .. clean)
+		else
+			toast("Gagal memuat gambar")
+		end
+	end
+
+	addButton(sA, "Pasang Wallpaper", function()
+		ext.applyWallpaper(wpBox.Text)
+	end)
+
+	addButton(sA, "Hapus Wallpaper", function()
+		ext.applyWallpaper("")
+		wpBox.Text = ""
+		toast("Wallpaper dihapus")
+	end)
+
+	addSlider(sA, sA, "Transparansi Wallpaper", 0, 90, 35, function(v)
+		wpAlpha = v / 100
+		bgImg1.ImageTransparency = wpAlpha
+		if ext.bgImg2 then ext.bgImg2.ImageTransparency = wpAlpha end
+	end, "%")
+end
+
+do
 	local mapEditMode = false
 	local selectedBtn = nil
 	local origPos = {}
@@ -3972,11 +4062,15 @@ do
 		for k, pos in pairs(ext.floatPos) do
 			data.floats[k] = { pos[1], pos[2], pos[3], pos[4] }
 		end
+		data.wallpaper = ext.wpFileName or ""
 		return data
 	end
 
 	local function applyCfg(data)
 		if type(data) ~= "table" then return end
+		if type(data.wallpaper) == "string" and ext.applyWallpaper then
+			ext.applyWallpaper(data.wallpaper)
+		end
 		local zfPos = unpackPos(data.zf)
 		if zfPos then openBtn.Position = zfPos end
 		local udPos = unpackPos(data.ud)
@@ -4255,6 +4349,22 @@ do
 	addStroke(main2, 2.5, 0)
 	registerPanel(main2)
 	ext.main2 = main2
+
+	local bgImg2 = Instance.new("ImageLabel")
+	bgImg2.Name = "ZF_Wallpaper2"
+	bgImg2.Size = UDim2.fromScale(1, 1)
+	bgImg2.Position = UDim2.fromOffset(0, 0)
+	bgImg2.BackgroundTransparency = 1
+	bgImg2.ScaleType = Enum.ScaleType.Crop
+	bgImg2.ZIndex = 0
+	bgImg2.Visible = false
+	bgImg2.Parent = main2
+	ext.bgImg2 = bgImg2
+	if ext.bgImg1 and ext.bgImg1.Visible then
+		bgImg2.Image = ext.bgImg1.Image
+		bgImg2.ImageTransparency = ext.bgImg1.ImageTransparency
+		bgImg2.Visible = true
+	end
 
 	-- Header Menu 2
 	local header2 = Instance.new("Frame")
@@ -5597,6 +5707,6 @@ if not __ok then
 			Title = "ZeFera Hub error",
 			Text = tostring(__err):sub(1, 150),
 			Duration = 10,
-		})
+		}) 
      end)
 	end
