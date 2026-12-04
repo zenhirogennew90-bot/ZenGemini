@@ -3656,34 +3656,6 @@ do
 		end)
 	end
 
-	addHeader(dkB, "INFO LOGO")
-	local infoCard = Instance.new("Frame")
-	infoCard.Size = UDim2.new(1, 0, 0, 104)
-	infoCard.BackgroundColor3 = Color3.fromRGB(22, 24, 34)
-	infoCard.LayoutOrder = nextOrder()
-	infoCard.Parent = dkB
-	corner(infoCard, 12)
-	addStroke(infoCard, 1.5, 0.45)
-	registerPanel(infoCard)
-
-	local infoLbl = Instance.new("TextLabel")
-	infoLbl.Size = UDim2.new(1, -20, 1, -16)
-	infoLbl.Position = UDim2.fromOffset(10, 8)
-	infoLbl.BackgroundTransparency = 1
-	infoLbl.Text = "ZeFera Duck v5.0\n\nLogo bebek vektor 2D murni tanpa file gambar luar.\nKetuk bebek di sebelah kiri!"
-	infoLbl.Font = Enum.Font.GothamMedium
-	infoLbl.TextSize = 11.5
-	infoLbl.TextColor3 = Color3.fromRGB(210, 215, 235)
-	infoLbl.TextWrapped = true
-	infoLbl.TextXAlignment = Enum.TextXAlignment.Left
-	infoLbl.TextYAlignment = Enum.TextYAlignment.Top
-	infoLbl.Parent = infoCard
-
-	addButton(dkB, "Bunyikan Bebek", function()
-		playQuack("Kwek kwek! 🦆")
-	end)
-end
-
 ----------------------------------------------------------------
 -- Gerakan fly & buka/tutup menu
 ----------------------------------------------------------------
@@ -4717,36 +4689,10 @@ do
 			root.CFrame = root.CFrame * CFrame.Angles(0, math.rad(spinSpeed * 60 * dt), 0)
 		end
 	end)
-
-	addHeader(uB, "MINIGAME & SCRIPT LUAR")
-
-	addButton(uB, "Main Catur", function()
-		toast("Memuat script catur...")
-		task.spawn(function()
-			local ok, err = pcall(function()
-				loadstring(game:HttpGet("https://raw.githubusercontent.com/Sariscute/scripts/refs/heads/main/Chess.com"))()
-			end)
-			if not ok then toast("Gagal memuat! Pastikan link script benar.") end
-		end)
-	end)
-
-	addButton(uB, "Load dari Clipboard", function()
-		local cb = (setclipboard and getclipboard) and getclipboard() or nil
-		if cb and cb ~= "" then
-			toast("Menjalankan script dari clipboard...")
-			task.spawn(function()
-				local ok, err = pcall(function()
-					loadstring(cb)()
-				end)
-				if not ok then toast("Gagal / Script tidak valid") end
-			end)
-		else
-			toast("Clipboard kosong / Executor tidak support")
-		end
-	end)
 end
 
 	-- TAB 2 DI LAYAR KE-2: INTERAKSI
+
 	do
 	local iA, iB = ext.addTab2("INTERAKSI")
 
