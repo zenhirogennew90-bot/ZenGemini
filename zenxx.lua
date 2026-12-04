@@ -5701,8 +5701,10 @@ do
 end
 
 unloadHub = function()
-	for _, t in ipairs({ comboToggle, flyToggle, noclipToggle, ext.swimT, ext.parachuteT, ext.afT, ext.avT, ext.blastT, airToggle, infJumpToggle, speedToggle, attachToggle, spectateToggle, ext.followT, ext.orbitT, ext.aimT, ext.flingT, ext.f3T, ext.f1T, darkToggle, ext.timeT, espToggle, targetEspToggle, ext.tracerT, ext.tracerOnlyT, hbToggle, avatarToggle, skelToggle, gfxToggle, xToggle, ext.cleanT, ext.clickTpT, ext.respawnHereT, ext.antiAfkT, ext.spinT, ext.promptT, ext.autoClickT, ext.grabToolT, ext.fovT, ext.fakeStyleT, ext.exactScanT, ext.liveScanT, ext.scanEspT, ext.autoCollectT, ext.wpLoopT }) do
-	if t and t.on then pcall(t.set, false) end
+	for _, t in pairs(toggleReg) do
+		if type(t) == "table" and type(t.set) == "function" and t.on then
+			pcall(t.set, false)
+		end
 	end
 	tintTarget = 1
 	for _, c in ipairs(conns) do pcall(function() c:Disconnect() end) end
