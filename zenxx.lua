@@ -773,9 +773,43 @@ local function addSlider(parent, scrollFrame, labelText, min, max, initial, onCh
 	knob.Parent = hit
 	corner(knob, 8)
 
+	local defaultValue = initial
+	local upperLimit = typeMax or max
+	local lastTap = 0
+
+	local minusBtn = Instance.new("TextButton")
+	minusBtn.Size = UDim2.fromOffset(18, 18)
+	minusBtn.Position = UDim2.new(0.42, 2, 0.5, -9)
+	minusBtn.BackgroundColor3 = Color3.fromRGB(36, 36, 50)
+	minusBtn.Text = "-"
+	minusBtn.Font = Enum.Font.GothamBlack
+	minusBtn.TextSize = 13
+	minusBtn.TextColor3 = Color3.new(1, 1, 1)
+	minusBtn.Parent = row
+	corner(minusBtn, 6)
+	registerPanel(minusBtn)
+
+	local plusBtn = Instance.new("TextButton")
+	plusBtn.Size = UDim2.fromOffset(18, 18)
+	plusBtn.Position = UDim2.new(1, -22, 0.5, -9)
+	plusBtn.BackgroundColor3 = Color3.fromRGB(36, 36, 50)
+	plusBtn.Text = "+"
+	plusBtn.Font = Enum.Font.GothamBlack
+	plusBtn.TextSize = 13
+	plusBtn.TextColor3 = Color3.new(1, 1, 1)
+	plusBtn.Parent = row
+	corner(plusBtn, 6)
+	registerPanel(plusBtn)
+
+	hit.Size = UDim2.new(0.58, -50, 0, 24)
+	hit.Position = UDim2.new(0.42, 23, 0.5, -12)
+
 	local box
 	if typeMax then
-		hit.Position = UDim2.new(0.42, 4, 1, -24)
+		hit.Size = UDim2.new(0.58, -50, 0, 22)
+		hit.Position = UDim2.new(0.42, 23, 1, -24)
+		minusBtn.Position = UDim2.new(0.42, 2, 1, -21)
+		plusBtn.Position = UDim2.new(1, -22, 1, -21)
 		box = Instance.new("TextBox")
 		box.Size = UDim2.fromOffset(48, 18)
 		box.Position = UDim2.new(1, -56, 0, 3)
@@ -800,25 +834,52 @@ local function addSlider(parent, scrollFrame, labelText, min, max, initial, onCh
 			label.Text = labelText .. ": " .. value .. suffix
 		end
 	end
+
+	local function applyVal(v)
+		value = math.clamp(math.floor(v + 0.5), min, upperLimit)
+		refresh()
+		onChange(value)
+	end
+
 	refresh()
+
+	minusBtn.MouseButton1Click:Connect(function()
+		applyVal(value - 1)
+	end)
+
+	plusBtn.MouseButton1Click:Connect(function()
+		applyVal(value + 1)
+	end)
+
+	label.Active = true
+	label.InputBegan:Connect(function(i)
+		if i.UserInputType == Enum.UserInputType.MouseButton1 or i.UserInputType == Enum.UserInputType.Touch then
+			local now = tick()
+			if (now - lastTap) <= 0.35 then
+				lastTap = 0
+				applyVal(defaultValue)
+				toast(labelText .. " direset ke " .. tostring(defaultValue))
+			else
+				lastTap = now
+			end
+		end
+	end)
 
 	if box then
 		box.FocusLost:Connect(function()
 			local n = tonumber(box.Text)
 			if n then
-				value = math.clamp(math.floor(n + 0.5), min, typeMax)
-				onChange(value)
+				applyVal(n)
+			else
+				refresh()
 			end
-			refresh()
 		end)
 	end
 
 	sliderReg[labelText] = {
 		get = function() return value end,
 		set = function(v)
-			value = math.clamp(math.floor(v + 0.5), min, typeMax or max)
-			refresh()
-			onChange(value)
+			applyVal(v)
 		end,
 	}
 
