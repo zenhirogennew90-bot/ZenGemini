@@ -5081,11 +5081,20 @@ do
 		return nil
 	end
 
+	local function hasInteractiveOrFx(obj)
+		return obj:FindFirstChildWhichIsA("TouchTransmitter", true) ~= nil
+			or obj:FindFirstChildWhichIsA("ProximityPrompt", true) ~= nil
+			or obj:FindFirstChildWhichIsA("ClickDetector", true) ~= nil
+			or obj:FindFirstChildWhichIsA("ParticleEmitter", true) ~= nil
+			or obj:FindFirstChildWhichIsA("PointLight", true) ~= nil
+	end
+
 	local function isItemValid(inst, part)
 		if not (inst and part) then return false end
 		if not (inst:IsDescendantOf(workspace) and part:IsDescendantOf(workspace)) then return false end
 		local voidY = workspace.FallenPartsDestroyHeight
 		if part.Position.Y <= (voidY + 5) or part.Position.Y > 15000 then return false end
+		if hasInteractiveOrFx(inst) then return true end
 		if inst:IsA("BasePart") then
 			return inst.Transparency < 0.95
 		elseif inst:IsA("Model") then
@@ -5094,7 +5103,6 @@ do
 					return true
 				end
 			end
-			return false
 		end
 		return false
 	end
@@ -5176,7 +5184,9 @@ do
 							match = string.find(lowNm, scanQuery, 1, true) ~= nil
 						end
 					else
-						match = d:FindFirstChildOfClass("TouchTransmitter") ~= nil or d:FindFirstChildOfClass("ProximityPrompt") ~= nil
+						match = d:FindFirstChildWhichIsA("TouchTransmitter", true) ~= nil
+							or d:FindFirstChildWhichIsA("ProximityPrompt", true) ~= nil
+							or d:FindFirstChildWhichIsA("ClickDetector", true) ~= nil
 					end
 
 					if match and excludeQuery ~= "" then
