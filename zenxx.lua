@@ -252,39 +252,39 @@ clickSfx.Volume = 0.55
 clickSfx.PlaybackSpeed = 1.15
 clickSfx.Parent = gui
 
--- AUTO SOFT LIGHT NEUMORPHISM THEME
-local function toSoftLight(obj)
+-- AUTO SOFT DARK NEUMORPHISM THEME
+local function toSoftDark(obj)
 	if not obj:IsA("GuiObject") then return end
 	if obj:IsA("Frame") or obj:IsA("ScrollingFrame") or obj:IsA("TextButton") or obj:IsA("TextBox") then
 		local c = obj.BackgroundColor3
 		local lum = (c.R + c.G + c.B) / 3
 		if obj.BackgroundTransparency < 0.9 and lum < 0.28 then
-			obj.BackgroundColor3 = (obj == main) and Color3.fromRGB(232, 237, 245) or Color3.fromRGB(240, 244, 250)
+			obj.BackgroundColor3 = (obj == main) and Color3.fromRGB(28, 31, 40) or Color3.fromRGB(36, 40, 52)
 			local st = obj:FindFirstChildOfClass("UIStroke") or Instance.new("UIStroke", obj)
 			st.Thickness = 1.2
 			st.Color = Color3.new(1, 1, 1)
-			st.Transparency = 0.15
+			st.Transparency = 0.65
 			if not st:FindFirstChildOfClass("UIGradient") then
 				local gr = Instance.new("UIGradient", st)
 				gr.Rotation = 45
 				gr.Color = ColorSequence.new({
-					ColorSequenceKeypoint.new(0, Color3.fromRGB(255, 255, 255)),
-					ColorSequenceKeypoint.new(1, Color3.fromRGB(185, 196, 214)),
+					ColorSequenceKeypoint.new(0, Color3.fromRGB(95, 105, 130)),
+					ColorSequenceKeypoint.new(0.5, Color3.fromRGB(45, 50, 65)),
+					ColorSequenceKeypoint.new(1, Color3.fromRGB(16, 18, 24)),
 				})
 			end
 		end
 	end
 	if obj:IsA("TextLabel") or obj:IsA("TextButton") or obj:IsA("TextBox") then
 		local tc = obj.TextColor3
-		local bgLum = (obj.BackgroundColor3.R + obj.BackgroundColor3.G + obj.BackgroundColor3.B) / 3
-		if (obj.BackgroundTransparency > 0.5 or bgLum > 0.7) and (tc.R + tc.G + tc.B) / 3 > 0.75 then
-			obj.TextColor3 = Color3.fromRGB(35, 45, 65)
+		if (tc.R + tc.G + tc.B) / 3 < 0.35 then
+			obj.TextColor3 = Color3.fromRGB(225, 232, 245)
 		end
 	end
 end
 task.defer(function()
-	for _, d in ipairs(gui:GetDescendants()) do toSoftLight(d) end
-	gui.DescendantAdded:Connect(function(d) task.defer(toSoftLight, d) end)
+	for _, d in ipairs(gui:GetDescendants()) do toSoftDark(d) end
+	gui.DescendantAdded:Connect(function(d) task.defer(toSoftDark, d) end)
 end)
 
 local function playClickSfx(pitch)
