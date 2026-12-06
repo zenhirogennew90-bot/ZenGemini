@@ -5102,6 +5102,25 @@ do
 		end
 	end
 
+	local priorityWords = {
+		"key", "kunci", "orb", "soul", "doll", "boneka", "gem", "coin", "card",
+		"fuse", "battery", "item", "tool", "page", "note", "book", "potion", "chest", "relic", "shard"
+	}
+	local ignoreGenericNames = {
+		part = true, meshpart = true, union = true, wedgepart = true, cornerwedgepart = true,
+		model = true, folder = true, handle = true, baseplate = true, wall = true, floor = true,
+		ceiling = true, roof = true, glass = true, window = true, terrain = true
+	}
+
+	local function getPriorityScore(lowNm)
+		for _, w in ipairs(priorityWords) do
+			if string.find(lowNm, w, 1, true) then
+				return 1
+			end
+		end
+		return 2
+	end
+
 	local renderScanList
 	local function performScan()
 		table.clear(scanResults)
@@ -5113,7 +5132,7 @@ do
 		end
 
 		for _, d in ipairs(workspace:GetDescendants()) do
-			if d:IsA("BasePart") or d:IsA("Model") then
+			if d:IsA("BasePart") or d:IsA("Model") or d:IsA("Tool") then
 				local isPlr = false
 				for _, ch in ipairs(plrChars) do
 					if d == ch or d:IsDescendantOf(ch) then
@@ -5132,9 +5151,16 @@ do
 							match = string.find(lowNm, scanQuery, 1, true) ~= nil
 						end
 					else
-						match = d:FindFirstChildWhichIsA("TouchTransmitter", true) ~= nil
-							or d:FindFirstChildWhichIsA("ProximityPrompt", true) ~= nil
-							or d:FindFirstChildWhichIsA("ClickDetector", true) ~= nil
+						if not ignoreGenericNames[lowNm] then
+							local hasTrigger = d:FindFirstChildWhichIsA("TouchTransmitter", true) ~= nil
+								or d:FindFirstChildWhichIsA("ProximityPrompt", true) ~= nil
+								or d:FindFirstChildWhichIsA("ClickDetector", true) ~= nil
+							local hasVisualCue = d:FindFirstChildWhichIsA("Highlight", true) ~= nil
+								or d:FindFirstChildWhichIsA("BillboardGui", true) ~= nil
+								or d:FindFirstChildWhichIsA("ParticleEmitter", true) ~= nil
+							local isCollectible = d:IsA("Tool") or (getPriorityScore(lowNm) == 1)
+							match = hasTrigger or hasVisualCue or isCollectible
+						end
 					end
 
 					if match and excludeQuery ~= "" then
@@ -5144,15 +5170,26 @@ do
 					end
 
 					if match then
-						local part = getTargetPart(d)
-						if part and not seen[part] and part.Name ~= "AirwalkPlatform" and part.Name ~= "ZF_GhostScout" and isItemValid(d, part) then
+						local targetInst = d
+						if d:IsA("BasePart") and d.Parent and (d.Parent:IsA("Model") or d.Parent:IsA("Tool")) and d.Parent ~= workspace then
+							if not ignoreGenericNames[string.lower(d.Parent.Name)] then
+								targetInst = d.Parent
+							end
+						end
+
+						local part = getTargetPart(targetInst)
+						if part and not seen[targetInst] and not seen[part]
+							and part.Name ~= "AirwalkPlatform" and part.Name ~= "ZF_GhostScout"
+							and isItemValid(targetInst, part) then
+							seen[targetInst] = true
 							seen[part] = true
 							local dist = myRoot and math.floor((part.Position - myRoot.Position).Magnitude + 0.5) or 0
 							table.insert(scanResults, {
-								inst = d,
+								inst = targetInst,
 								part = part,
-								name = nm,
+								name = targetInst.Name,
 								dist = dist,
+								prio = getPriorityScore(string.lower(targetInst.Name)),
 							})
 						end
 					end
@@ -5160,8 +5197,11 @@ do
 			end
 		end
 
-		table.sort(scanResults, function(a, b) return a.dist < b.dist end)
-		while #scanResults > 15 do table.remove(scanResults) end
+		table.sort(scanResults, function(a, b)
+			if a.prio ~= b.prio then return a.prio < b.prio end
+			return a.dist < b.dist
+		end)
+		while #scanResults > 30 do table.remove(scanResults) end
 
 		if renderScanList then renderScanList() end
 		syncScanEsp()
@@ -5285,16 +5325,26 @@ do
 						local isTarget = (selectedTargetName == nil) or (item.name == selectedTargetName)
 						local p = item.part
 						if isTarget and isItemValid(item.inst, p) then
-							if firetouchinterest and p:FindFirstChildOfClass("TouchTransmitter") then
+							local touch = item.inst:FindFirstChildWhichIsA("TouchTransmitter", true)
+							local click = item.inst:FindFirstChildWhichIsA("ClickDetector", true)
+							local prompt = item.inst:FindFirstChildWhichIsA("ProximityPrompt", true)
+
+							if firetouchinterest and touch and touch.Parent then
 								pcall(function()
-									firetouchinterest(root, p, 0)
+									firetouchinterest(root, touch.Parent, 0)
 									task.wait(0.03)
-									firetouchinterest(root, p, 1)
+									firetouchinterest(root, touch.Parent, 1)
 								end)
 							else
 								root.AssemblyLinearVelocity = Vector3.zero
 								root.CFrame = p.CFrame + Vector3.new(0, 2.5, 0)
-								task.wait(0.18)
+								task.wait(0.15)
+								if fireclickdetector and click then
+									pcall(fireclickdetector, click)
+								end
+								if fireproximityprompt and prompt then
+									pcall(fireproximityprompt, prompt)
+								end
 							end
 							if not isItemValid(item.inst, p) then
 								removeEspFor(item.inst)
