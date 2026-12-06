@@ -104,10 +104,19 @@ end)
 local rgbStrokes = {}
 local function addStroke(parent, thickness, offset)
 	local s = Instance.new("UIStroke")
-	s.Thickness = thickness
+	s.Thickness = math.min(thickness, 1.5)
+	s.Color = Color3.new(1, 1, 1)
+	s.Transparency = 0.1
 	s.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
 	s.Parent = parent
-	table.insert(rgbStrokes, { s, offset or 0 })
+	local gr = Instance.new("UIGradient")
+	gr.Rotation = 45
+	gr.Color = ColorSequence.new({
+		ColorSequenceKeypoint.new(0, Color3.fromRGB(255, 255, 255)),
+		ColorSequenceKeypoint.new(0.5, Color3.fromRGB(220, 228, 240)),
+		ColorSequenceKeypoint.new(1, Color3.fromRGB(175, 188, 210)),
+	})
+	gr.Parent = s
 	return s
 end
 
@@ -120,9 +129,23 @@ end
 
 local panels = {}
 local menuTrans = 0
+local function applySoftLight(root)
+	for _, d in ipairs(root:GetDescendants()) do
+		if d:IsA("TextLabel") or d:IsA("TextButton") or d:IsA("TextBox") then
+			if d.TextColor3 == Color3.new(1, 1, 1) and d.BackgroundTransparency > 0.5 then
+				d.TextColor3 = Color3.fromRGB(35, 45, 65)
+			end
+		end
+	end
+end
 local function registerPanel(f)
 	table.insert(panels, f)
 	f.BackgroundTransparency = menuTrans
+	if f:IsA("GuiObject") then
+		f.BackgroundColor3 = Color3.fromRGB(240, 244, 250)
+		addStroke(f, 1.2, 0)
+		task.defer(applySoftLight, f)
+	end
 end
 
 local function toast(text)
@@ -184,10 +207,9 @@ title.BackgroundTransparency = 1
 title.Text = "ZEFERA HUB v4.9"
 title.Font = Enum.Font.GothamBlack
 title.TextSize = 14
-title.TextColor3 = Color3.new(1, 1, 1)
+title.TextColor3 = Color3.fromRGB(35, 45, 65)
 title.TextXAlignment = Enum.TextXAlignment.Left
 title.Parent = header
-local titleGrad = Instance.new("UIGradient", title)
 
 local waBtn = Instance.new("TextButton")
 waBtn.Size = UDim2.fromOffset(36, 24)
@@ -217,7 +239,7 @@ waNote.BackgroundTransparency = 1
 waNote.Text = "Lapor Bug & Saran Fitur Baru"
 waNote.Font = Enum.Font.GothamBold
 waNote.TextSize = 11
-waNote.TextColor3 = Color3.fromRGB(160, 235, 190)
+waNote.TextColor3 = Color3.fromRGB(30, 125, 75)
 waNote.TextXAlignment = Enum.TextXAlignment.Left
 waNote.TextTruncate = Enum.TextTruncate.AtEnd
 waNote.Parent = header
@@ -229,6 +251,41 @@ clickSfx.SoundId = "rbxassetid://6895079853"
 clickSfx.Volume = 0.55
 clickSfx.PlaybackSpeed = 1.15
 clickSfx.Parent = gui
+
+-- AUTO SOFT LIGHT NEUMORPHISM THEME
+local function toSoftLight(obj)
+	if not obj:IsA("GuiObject") then return end
+	if obj:IsA("Frame") or obj:IsA("ScrollingFrame") or obj:IsA("TextButton") or obj:IsA("TextBox") then
+		local c = obj.BackgroundColor3
+		local lum = (c.R + c.G + c.B) / 3
+		if obj.BackgroundTransparency < 0.9 and lum < 0.28 then
+			obj.BackgroundColor3 = (obj == main) and Color3.fromRGB(232, 237, 245) or Color3.fromRGB(240, 244, 250)
+			local st = obj:FindFirstChildOfClass("UIStroke") or Instance.new("UIStroke", obj)
+			st.Thickness = 1.2
+			st.Color = Color3.new(1, 1, 1)
+			st.Transparency = 0.15
+			if not st:FindFirstChildOfClass("UIGradient") then
+				local gr = Instance.new("UIGradient", st)
+				gr.Rotation = 45
+				gr.Color = ColorSequence.new({
+					ColorSequenceKeypoint.new(0, Color3.fromRGB(255, 255, 255)),
+					ColorSequenceKeypoint.new(1, Color3.fromRGB(185, 196, 214)),
+				})
+			end
+		end
+	end
+	if obj:IsA("TextLabel") or obj:IsA("TextButton") or obj:IsA("TextBox") then
+		local tc = obj.TextColor3
+		local bgLum = (obj.BackgroundColor3.R + obj.BackgroundColor3.G + obj.BackgroundColor3.B) / 3
+		if (obj.BackgroundTransparency > 0.5 or bgLum > 0.7) and (tc.R + tc.G + tc.B) / 3 > 0.75 then
+			obj.TextColor3 = Color3.fromRGB(35, 45, 65)
+		end
+	end
+end
+task.defer(function()
+	for _, d in ipairs(gui:GetDescendants()) do toSoftLight(d) end
+	gui.DescendantAdded:Connect(function(d) task.defer(toSoftLight, d) end)
+end)
 
 local function playClickSfx(pitch)
 	if not uiSoundOn or not clickSfx or not clickSfx.Parent then return end
