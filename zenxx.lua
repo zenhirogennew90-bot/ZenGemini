@@ -70,7 +70,7 @@ local airPart, platY, origWalk
 local fly = { att = nil, lv = nil, ao = nil }
 
 ----------------------------------------------------------------
--- GUI dasar
+-- GUI dasar (Soft Dark Neumorphism)
 ----------------------------------------------------------------
 
 local gui = Instance.new("ScreenGui")
@@ -104,17 +104,17 @@ end)
 local rgbStrokes = {}
 local function addStroke(parent, thickness, offset)
 	local s = Instance.new("UIStroke")
-	s.Thickness = math.min(thickness, 1.5)
+	s.Thickness = math.min(thickness, 1.4)
 	s.Color = Color3.new(1, 1, 1)
-	s.Transparency = 0.1
+	s.Transparency = 0.55
 	s.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
 	s.Parent = parent
 	local gr = Instance.new("UIGradient")
 	gr.Rotation = 45
 	gr.Color = ColorSequence.new({
-		ColorSequenceKeypoint.new(0, Color3.fromRGB(255, 255, 255)),
-		ColorSequenceKeypoint.new(0.5, Color3.fromRGB(220, 228, 240)),
-		ColorSequenceKeypoint.new(1, Color3.fromRGB(175, 188, 210)),
+		ColorSequenceKeypoint.new(0, Color3.fromRGB(105, 118, 148)),
+		ColorSequenceKeypoint.new(0.5, Color3.fromRGB(48, 54, 70)),
+		ColorSequenceKeypoint.new(1, Color3.fromRGB(16, 18, 25)),
 	})
 	gr.Parent = s
 	return s
@@ -129,40 +129,24 @@ end
 
 local panels = {}
 local menuTrans = 0
-local function applySoftLight(root)
-	for _, d in ipairs(root:GetDescendants()) do
-		if d:IsA("TextLabel") or d:IsA("TextButton") or d:IsA("TextBox") then
-			if d.TextColor3 == Color3.new(1, 1, 1) and d.BackgroundTransparency > 0.5 then
-				d.TextColor3 = Color3.fromRGB(35, 45, 65)
-			end
-		end
-	end
-end
 local function registerPanel(f)
 	table.insert(panels, f)
 	f.BackgroundTransparency = menuTrans
-	if f:IsA("GuiObject") then
-		f.BackgroundColor3 = Color3.fromRGB(240, 244, 250)
-		addStroke(f, 1.2, 0)
-		task.defer(applySoftLight, f)
-	end
 end
 
 local function toast(text)
 	local t = Instance.new("TextLabel")
 	t.Size = UDim2.fromOffset(250, 30)
 	t.Position = UDim2.new(0.5, -125, 0, 12)
-	t.BackgroundColor3 = Color3.fromRGB(14, 14, 20)
-	t.BackgroundTransparency = 0.2
+	t.BackgroundColor3 = Color3.fromRGB(28, 31, 40)
+	t.BackgroundTransparency = 0.1
 	t.Text = text
 	t.Font = Enum.Font.GothamBold
 	t.TextSize = 13
-	t.TextColor3 = Color3.new(1, 1, 1)
+	t.TextColor3 = Color3.fromRGB(235, 240, 250)
 	t.Parent = gui
 	corner(t, 10)
-	local st = Instance.new("UIStroke", t)
-	st.Thickness = 1
-	st.Transparency = 0.5
+	addStroke(t, 1.2, 0)
 	task.delay(1.8, function()
 		local tw = TweenService:Create(t, TweenInfo.new(0.4), { BackgroundTransparency = 1, TextTransparency = 1 })
 		tw:Play()
@@ -180,13 +164,13 @@ local CLOSED = UDim2.fromOffset(MENU_W, 0)
 local main = Instance.new("Frame")
 main.Size = CLOSED
 main.Position = UDim2.new(0, 70, 0.1, 0)
-main.BackgroundColor3 = Color3.fromRGB(14, 14, 20)
+main.BackgroundColor3 = Color3.fromRGB(28, 31, 40)
 main.BorderSizePixel = 0
 main.ClipsDescendants = true
 main.Visible = false
 main.Parent = gui
 corner(main, 14)
-addStroke(main, 2.5, 0)
+addStroke(main, 1.4, 0)
 
 local function applyMenuTransparency(t)
 	menuTrans = t
@@ -204,23 +188,24 @@ local title = Instance.new("TextLabel")
 title.Size = UDim2.fromOffset(148, 40)
 title.Position = UDim2.fromOffset(12, 0)
 title.BackgroundTransparency = 1
-title.Text = "ZEFERA HUB v4.9"
+title.Text = "ZEFERA HUB v5.0"
 title.Font = Enum.Font.GothamBlack
 title.TextSize = 14
-title.TextColor3 = Color3.fromRGB(35, 45, 65)
+title.TextColor3 = Color3.fromRGB(235, 240, 252)
 title.TextXAlignment = Enum.TextXAlignment.Left
 title.Parent = header
 
 local waBtn = Instance.new("TextButton")
 waBtn.Size = UDim2.fromOffset(36, 24)
 waBtn.Position = UDim2.fromOffset(162, 8)
-waBtn.BackgroundColor3 = Color3.fromRGB(30, 110, 65)
+waBtn.BackgroundColor3 = Color3.fromRGB(36, 125, 76)
 waBtn.Text = "WA"
 waBtn.Font = Enum.Font.GothamBold
 waBtn.TextSize = 11
 waBtn.TextColor3 = Color3.new(1, 1, 1)
 waBtn.Parent = header
 corner(waBtn, 7)
+addStroke(waBtn, 1.1, 0)
 waBtn.MouseButton1Click:Connect(function()
 	local num = "085769823868"
 	local copyFn = setclipboard or toclipboard
@@ -239,7 +224,7 @@ waNote.BackgroundTransparency = 1
 waNote.Text = "Lapor Bug & Saran Fitur Baru"
 waNote.Font = Enum.Font.GothamBold
 waNote.TextSize = 11
-waNote.TextColor3 = Color3.fromRGB(30, 125, 75)
+waNote.TextColor3 = Color3.fromRGB(150, 215, 180)
 waNote.TextXAlignment = Enum.TextXAlignment.Left
 waNote.TextTruncate = Enum.TextTruncate.AtEnd
 waNote.Parent = header
@@ -251,41 +236,6 @@ clickSfx.SoundId = "rbxassetid://6895079853"
 clickSfx.Volume = 0.55
 clickSfx.PlaybackSpeed = 1.15
 clickSfx.Parent = gui
-
--- AUTO SOFT DARK NEUMORPHISM THEME
-local function toSoftDark(obj)
-	if not obj:IsA("GuiObject") then return end
-	if obj:IsA("Frame") or obj:IsA("ScrollingFrame") or obj:IsA("TextButton") or obj:IsA("TextBox") then
-		local c = obj.BackgroundColor3
-		local lum = (c.R + c.G + c.B) / 3
-		if obj.BackgroundTransparency < 0.9 and lum < 0.28 then
-			obj.BackgroundColor3 = (obj == main) and Color3.fromRGB(28, 31, 40) or Color3.fromRGB(36, 40, 52)
-			local st = obj:FindFirstChildOfClass("UIStroke") or Instance.new("UIStroke", obj)
-			st.Thickness = 1.2
-			st.Color = Color3.new(1, 1, 1)
-			st.Transparency = 0.65
-			if not st:FindFirstChildOfClass("UIGradient") then
-				local gr = Instance.new("UIGradient", st)
-				gr.Rotation = 45
-				gr.Color = ColorSequence.new({
-					ColorSequenceKeypoint.new(0, Color3.fromRGB(95, 105, 130)),
-					ColorSequenceKeypoint.new(0.5, Color3.fromRGB(45, 50, 65)),
-					ColorSequenceKeypoint.new(1, Color3.fromRGB(16, 18, 24)),
-				})
-			end
-		end
-	end
-	if obj:IsA("TextLabel") or obj:IsA("TextButton") or obj:IsA("TextBox") then
-		local tc = obj.TextColor3
-		if (tc.R + tc.G + tc.B) / 3 < 0.35 then
-			obj.TextColor3 = Color3.fromRGB(225, 232, 245)
-		end
-	end
-end
-task.defer(function()
-	for _, d in ipairs(gui:GetDescendants()) do toSoftDark(d) end
-	gui.DescendantAdded:Connect(function(d) task.defer(toSoftDark, d) end)
-end)
 
 local function playClickSfx(pitch)
 	if not uiSoundOn or not clickSfx or not clickSfx.Parent then return end
@@ -316,24 +266,26 @@ gui.DescendantAdded:Connect(attachClickSfx)
 local closeBtn = Instance.new("TextButton")
 closeBtn.Size = UDim2.fromOffset(28, 28)
 closeBtn.Position = UDim2.new(1, -38, 0, 6)
-closeBtn.BackgroundColor3 = Color3.fromRGB(30, 30, 42)
+closeBtn.BackgroundColor3 = Color3.fromRGB(36, 40, 52)
 closeBtn.Text = "X"
 closeBtn.Font = Enum.Font.GothamBold
 closeBtn.TextSize = 14
-closeBtn.TextColor3 = Color3.new(1, 1, 1)
+closeBtn.TextColor3 = Color3.fromRGB(230, 235, 245)
 closeBtn.Parent = header
 corner(closeBtn, 8)
+addStroke(closeBtn, 1.2, 0)
 
 local unloadBtn = Instance.new("TextButton")
 unloadBtn.Size = UDim2.fromOffset(34, 28)
 unloadBtn.Position = UDim2.new(1, -76, 0, 6)
-unloadBtn.BackgroundColor3 = Color3.fromRGB(120, 30, 45)
+unloadBtn.BackgroundColor3 = Color3.fromRGB(130, 40, 55)
 unloadBtn.Text = "DEL"
 unloadBtn.Font = Enum.Font.GothamBold
 unloadBtn.TextSize = 11
 unloadBtn.TextColor3 = Color3.new(1, 1, 1)
 unloadBtn.Parent = header
 corner(unloadBtn, 8)
+addStroke(unloadBtn, 1.2, 0)
 do
 	local armed = false
 	unloadBtn.MouseButton1Click:Connect(function()
@@ -353,25 +305,27 @@ end
 local cfgBtn = Instance.new("TextButton")
 cfgBtn.Size = UDim2.fromOffset(34, 28)
 cfgBtn.Position = UDim2.new(1, -114, 0, 6)
-cfgBtn.BackgroundColor3 = Color3.fromRGB(40, 70, 140)
+cfgBtn.BackgroundColor3 = Color3.fromRGB(52, 85, 160)
 cfgBtn.Text = "CFG"
 cfgBtn.Font = Enum.Font.GothamBold
 cfgBtn.TextSize = 11
 cfgBtn.TextColor3 = Color3.new(1, 1, 1)
 cfgBtn.Parent = header
 corner(cfgBtn, 8)
+addStroke(cfgBtn, 1.2, 0)
 cfgBtn.MouseButton1Click:Connect(function() if toggleCfg then toggleCfg() end end)
 
 local autoCfgBtn = Instance.new("TextButton")
 autoCfgBtn.Size = UDim2.fromOffset(40, 28)
 autoCfgBtn.Position = UDim2.new(1, -158, 0, 6)
-autoCfgBtn.BackgroundColor3 = Color3.fromRGB(30, 30, 42)
+autoCfgBtn.BackgroundColor3 = Color3.fromRGB(36, 40, 52)
 autoCfgBtn.Text = "AUTO"
 autoCfgBtn.Font = Enum.Font.GothamBold
 autoCfgBtn.TextSize = 10
-autoCfgBtn.TextColor3 = Color3.new(1, 1, 1)
+autoCfgBtn.TextColor3 = Color3.fromRGB(230, 235, 245)
 autoCfgBtn.Parent = header
 corner(autoCfgBtn, 8)
+addStroke(autoCfgBtn, 1.2, 0)
 
 -- Navigasi tab & Pencarian Cepat
 local TAB_Y = 42
@@ -412,6 +366,7 @@ local function makeColumn(parent, index)
 	s.BackgroundTransparency = 1
 	s.BorderSizePixel = 0
 	s.ScrollBarThickness = 4
+	s.ScrollBarImageColor3 = Color3.fromRGB(95, 115, 160)
 	s.CanvasSize = UDim2.new()
 	s.AutomaticCanvasSize = Enum.AutomaticSize.Y
 	s.ScrollingDirection = Enum.ScrollingDirection.Y
@@ -432,11 +387,11 @@ local tabs, pages = {}, {}
 local currentTab = 0
 
 do
-    local searchWrap = Instance.new("Frame")
-	searchWrap.BackgroundColor3 = Color3.fromRGB(22, 22, 32)
+	local searchWrap = Instance.new("Frame")
+	searchWrap.BackgroundColor3 = Color3.fromRGB(22, 25, 33)
 	ext.searchWrap = searchWrap
 	corner(searchWrap, 8)
-	addStroke(searchWrap, 1.3, 0.1)
+	addStroke(searchWrap, 1.2, 0.1)
 	registerPanel(searchWrap)
 	local searchInput = Instance.new("TextBox")
 	searchInput.Position = UDim2.fromOffset(8, 0)
@@ -444,9 +399,9 @@ do
 	searchInput.BackgroundTransparency = 1
 	searchInput.Font = Enum.Font.GothamBold
 	searchInput.TextSize = 11
-	searchInput.TextColor3 = Color3.new(1, 1, 1)
+	searchInput.TextColor3 = Color3.fromRGB(235, 240, 250)
 	searchInput.PlaceholderText = "Cari fitur..."
-	searchInput.PlaceholderColor3 = Color3.fromRGB(140, 140, 165)
+	searchInput.PlaceholderColor3 = Color3.fromRGB(130, 140, 165)
 	searchInput.Text = ""
 	searchInput.ClearTextOnFocus = false
 	searchInput.TextXAlignment = Enum.TextXAlignment.Left
@@ -455,7 +410,7 @@ do
 	local clearSearchBtn = Instance.new("TextButton")
 	clearSearchBtn.Position = UDim2.new(1, -22, 0.5, -9)
 	clearSearchBtn.Size = UDim2.fromOffset(18, 18)
-	clearSearchBtn.BackgroundColor3 = Color3.fromRGB(45, 45, 62)
+	clearSearchBtn.BackgroundColor3 = Color3.fromRGB(48, 53, 70)
 	clearSearchBtn.Text = "X"
 	clearSearchBtn.Font = Enum.Font.GothamBold
 	clearSearchBtn.TextSize = 10
@@ -535,7 +490,8 @@ local function showTab(i)
 			p.Visible = false
 		end
 		if tabs[k] then
-			tabs[k].BackgroundColor3 = (k == i) and Color3.fromRGB(50, 90, 170) or Color3.fromRGB(26, 26, 36)
+			tabs[k].BackgroundColor3 = (k == i) and Color3.fromRGB(62, 102, 185) or Color3.fromRGB(36, 40, 52)
+			tabs[k].TextColor3 = (k == i) and Color3.new(1, 1, 1) or Color3.fromRGB(205, 215, 235)
 		end
 	end
 end
@@ -545,15 +501,15 @@ local function addTab(label)
 	local btn = Instance.new("TextButton")
 	btn.Size = UDim2.fromOffset(94, 26)
 	btn.LayoutOrder = idx
-	btn.BackgroundColor3 = Color3.fromRGB(26, 26, 36)
+	btn.BackgroundColor3 = Color3.fromRGB(36, 40, 52)
 	btn.Text = label
 	btn.Font = Enum.Font.GothamBold
 	btn.TextSize = 11
-	btn.TextColor3 = Color3.new(1, 1, 1)
+	btn.TextColor3 = Color3.fromRGB(205, 215, 235)
 	btn.TextTruncate = Enum.TextTruncate.AtEnd
 	btn.Parent = tabBar
 	corner(btn, 9)
-	addStroke(btn, 1.5, idx * 0.2)
+	addStroke(btn, 1.3, idx * 0.2)
 	registerPanel(btn)
 
 	local page = Instance.new("Frame")
@@ -576,53 +532,25 @@ local pA, pB = addTab("POPUP")
 local sA, sB = addTab("PENGATURAN")
 local svA, svB = addTab("SERVER")
 showTab(1)
+
 local openBtn = Instance.new("TextButton")
 openBtn.Size = UDim2.fromOffset(46, 46)
 openBtn.Position = UDim2.new(0, 12, 0.1, 0)
-openBtn.BackgroundColor3 = Color3.fromRGB(16, 14, 26)
+openBtn.BackgroundColor3 = Color3.fromRGB(32, 36, 48)
 openBtn.Text = ""
 openBtn.Parent = gui
 openBtn:SetAttribute("NoDragSound", true)
 corner(openBtn, 23)
-addStroke(openBtn, 2.5, 0.15)
+addStroke(openBtn, 1.5, 0.15)
 
 do
 	local bgGrad = Instance.new("UIGradient")
 	bgGrad.Color = ColorSequence.new({
-		ColorSequenceKeypoint.new(0, Color3.fromRGB(32, 18, 52)),
-		ColorSequenceKeypoint.new(0.5, Color3.fromRGB(12, 16, 28)),
-		ColorSequenceKeypoint.new(1, Color3.fromRGB(14, 38, 48)),
+		ColorSequenceKeypoint.new(0, Color3.fromRGB(45, 50, 68)),
+		ColorSequenceKeypoint.new(1, Color3.fromRGB(24, 27, 36)),
 	})
 	bgGrad.Rotation = 45
 	bgGrad.Parent = openBtn
-
-	local shard1 = Instance.new("Frame")
-	shard1.Size = UDim2.fromOffset(28, 28)
-	shard1.Position = UDim2.fromScale(0.5, 0.5)
-	shard1.AnchorPoint = Vector2.new(0.5, 0.5)
-	shard1.Rotation = 25
-	shard1.BackgroundTransparency = 1
-	shard1.Parent = openBtn
-	corner(shard1, 7)
-	local st1 = Instance.new("UIStroke")
-	st1.Color = Color3.fromRGB(0, 240, 255)
-	st1.Thickness = 1.4
-	st1.Transparency = 0.35
-	st1.Parent = shard1
-
-	local shard2 = Instance.new("Frame")
-	shard2.Size = UDim2.fromOffset(26, 26)
-	shard2.Position = UDim2.fromScale(0.5, 0.5)
-	shard2.AnchorPoint = Vector2.new(0.5, 0.5)
-	shard2.Rotation = -20
-	shard2.BackgroundTransparency = 1
-	shard2.Parent = openBtn
-	corner(shard2, 6)
-	local st2 = Instance.new("UIStroke")
-	st2.Color = Color3.fromRGB(255, 55, 200)
-	st2.Thickness = 1.4
-	st2.Transparency = 0.35
-	st2.Parent = shard2
 
 	local zLbl = Instance.new("TextLabel")
 	zLbl.Size = UDim2.fromOffset(24, 24)
@@ -631,7 +559,7 @@ do
 	zLbl.Text = "Z"
 	zLbl.Font = Enum.Font.GothamBlack
 	zLbl.TextSize = 20
-	zLbl.TextColor3 = Color3.fromRGB(0, 245, 255)
+	zLbl.TextColor3 = Color3.fromRGB(115, 175, 255)
 	zLbl.Rotation = -8
 	zLbl.Parent = openBtn
 
@@ -642,7 +570,7 @@ do
 	fLbl.Text = "F"
 	fLbl.Font = Enum.Font.GothamBlack
 	fLbl.TextSize = 18
-	fLbl.TextColor3 = Color3.fromRGB(255, 65, 205)
+	fLbl.TextColor3 = Color3.fromRGB(225, 232, 248)
 	fLbl.Rotation = 8
 	fLbl.Parent = openBtn
 end
@@ -676,9 +604,7 @@ do
 end
 
 ----------------------------------------------------------------
-
-
--- Builder komponen
+-- Builder komponen (Soft Dark Neumorphism)
 ----------------------------------------------------------------
 local toggleReg, sliderReg = {}, {}
 local order = 0
@@ -691,7 +617,7 @@ local function addHeader(parent, text)
 	l.Text = text
 	l.Font = Enum.Font.GothamBold
 	l.TextSize = 11
-	l.TextColor3 = Color3.fromRGB(150, 150, 170)
+	l.TextColor3 = Color3.fromRGB(155, 168, 195)
 	l.TextXAlignment = Enum.TextXAlignment.Left
 	l.LayoutOrder = nextOrder()
 	l.Parent = parent
@@ -703,13 +629,13 @@ local function addToggle(parent, text, callback)
 
 	local b = Instance.new("TextButton")
 	b.Size = UDim2.new(1, 0, 0, 34)
-	b.BackgroundColor3 = Color3.fromRGB(26, 26, 36)
+	b.BackgroundColor3 = Color3.fromRGB(36, 40, 52)
 	b.Text = ""
 	b.LayoutOrder = nextOrder()
 	b.Parent = parent
 	table.insert(ext.searchItems, { name = string.lower(text), obj = b, origParent = parent, origOrder = b.LayoutOrder })
 	corner(b, 10)
-	addStroke(b, 1.5, order * 0.07)
+	addStroke(b, 1.3, order * 0.07)
 	registerPanel(b)
 
 	local lbl = Instance.new("TextLabel")
@@ -719,7 +645,7 @@ local function addToggle(parent, text, callback)
 	lbl.Text = text
 	lbl.Font = Enum.Font.GothamBold
 	lbl.TextSize = 13
-	lbl.TextColor3 = Color3.new(1, 1, 1)
+	lbl.TextColor3 = Color3.fromRGB(232, 238, 250)
 	lbl.TextXAlignment = Enum.TextXAlignment.Left
 	lbl.TextTruncate = Enum.TextTruncate.AtEnd
 	lbl.Parent = b
@@ -727,14 +653,15 @@ local function addToggle(parent, text, callback)
 	local pill = Instance.new("Frame")
 	pill.Size = UDim2.fromOffset(40, 20)
 	pill.Position = UDim2.new(1, -48, 0.5, -10)
-	pill.BackgroundColor3 = Color3.fromRGB(60, 60, 75)
+	pill.BackgroundColor3 = Color3.fromRGB(24, 27, 36)
 	pill.Parent = b
 	corner(pill, 10)
+	addStroke(pill, 1, 0)
 
 	local dot = Instance.new("Frame")
 	dot.Size = UDim2.fromOffset(16, 16)
 	dot.Position = UDim2.fromOffset(2, 2)
-	dot.BackgroundColor3 = Color3.new(1, 1, 1)
+	dot.BackgroundColor3 = Color3.fromRGB(215, 222, 238)
 	dot.Parent = pill
 	corner(dot, 8)
 
@@ -742,9 +669,10 @@ local function addToggle(parent, text, callback)
 		obj.on = v
 		TweenService:Create(dot, TweenInfo.new(0.2, Enum.EasingStyle.Quad), {
 			Position = v and UDim2.fromOffset(22, 2) or UDim2.fromOffset(2, 2),
+			BackgroundColor3 = v and Color3.new(1, 1, 1) or Color3.fromRGB(215, 222, 238),
 		}):Play()
 		TweenService:Create(pill, TweenInfo.new(0.2), {
-			BackgroundColor3 = v and Color3.fromRGB(70, 220, 120) or Color3.fromRGB(60, 60, 75),
+			BackgroundColor3 = v and Color3.fromRGB(65, 195, 115) or Color3.fromRGB(24, 27, 36),
 		}):Play()
 		callback(v)
 	end
@@ -756,16 +684,16 @@ end
 local function addButton(parent, text, callback)
 	local b = Instance.new("TextButton")
 	b.Size = UDim2.new(1, 0, 0, 34)
-	b.BackgroundColor3 = Color3.fromRGB(26, 26, 36)
+	b.BackgroundColor3 = Color3.fromRGB(36, 40, 52)
 	b.Text = text
 	b.Font = Enum.Font.GothamBold
 	b.TextSize = 13
-	b.TextColor3 = Color3.new(1, 1, 1)
+	b.TextColor3 = Color3.fromRGB(232, 238, 250)
 	b.LayoutOrder = nextOrder()
 	b.Parent = parent
 	table.insert(ext.searchItems, { name = string.lower(text), obj = b, origParent = parent, origOrder = b.LayoutOrder })
 	corner(b, 10)
-	addStroke(b, 1.5, order * 0.07)
+	addStroke(b, 1.3, order * 0.07)
 	registerPanel(b)
 	b.MouseButton1Click:Connect(callback)
 	return b
@@ -777,12 +705,12 @@ local function addSlider(parent, scrollFrame, labelText, min, max, initial, onCh
 
 	local row = Instance.new("Frame")
 	row.Size = UDim2.new(1, 0, 0, 44)
-	row.BackgroundColor3 = Color3.fromRGB(26, 26, 36)
+	row.BackgroundColor3 = Color3.fromRGB(36, 40, 52)
 	row.LayoutOrder = nextOrder()
 	row.Parent = parent
 	table.insert(ext.searchItems, { name = string.lower(labelText), obj = row, origParent = parent, origOrder = row.LayoutOrder })
 	corner(row, 10)
-	addStroke(row, 1.5, order * 0.07)
+	addStroke(row, 1.3, order * 0.07)
 	registerPanel(row)
 
 	local label = Instance.new("TextLabel")
@@ -792,7 +720,7 @@ local function addSlider(parent, scrollFrame, labelText, min, max, initial, onCh
 	label.Font = Enum.Font.GothamBold
 	label.TextSize = 11.5
 	label.TextWrapped = true
-	label.TextColor3 = Color3.new(1, 1, 1)
+	label.TextColor3 = Color3.fromRGB(232, 238, 250)
 	label.TextXAlignment = Enum.TextXAlignment.Left
 	label.Parent = row
 
@@ -806,27 +734,21 @@ local function addSlider(parent, scrollFrame, labelText, min, max, initial, onCh
 	local bar = Instance.new("Frame")
 	bar.Size = UDim2.new(1, 0, 0, 6)
 	bar.Position = UDim2.new(0, 0, 0.5, -3)
-	bar.BackgroundColor3 = Color3.fromRGB(50, 50, 65)
+	bar.BackgroundColor3 = Color3.fromRGB(22, 25, 33)
 	bar.BorderSizePixel = 0
 	bar.Parent = hit
 	corner(bar, 3)
 
 	local fill = Instance.new("Frame")
 	fill.BorderSizePixel = 0
-	fill.BackgroundColor3 = Color3.new(1, 1, 1)
+	fill.BackgroundColor3 = Color3.fromRGB(85, 145, 245)
 	fill.Parent = bar
 	corner(fill, 3)
-	local fg = Instance.new("UIGradient", fill)
-	fg.Color = ColorSequence.new({
-		ColorSequenceKeypoint.new(0, Color3.fromRGB(255, 60, 120)),
-		ColorSequenceKeypoint.new(0.5, Color3.fromRGB(255, 220, 60)),
-		ColorSequenceKeypoint.new(1, Color3.fromRGB(60, 200, 255)),
-	})
 
 	local knob = Instance.new("Frame")
 	knob.Size = UDim2.fromOffset(16, 16)
 	knob.AnchorPoint = Vector2.new(0.5, 0.5)
-	knob.BackgroundColor3 = Color3.new(1, 1, 1)
+	knob.BackgroundColor3 = Color3.fromRGB(235, 240, 252)
 	knob.Parent = hit
 	corner(knob, 8)
 
@@ -837,11 +759,11 @@ local function addSlider(parent, scrollFrame, labelText, min, max, initial, onCh
 	local minusBtn = Instance.new("TextButton")
 	minusBtn.Size = UDim2.fromOffset(18, 18)
 	minusBtn.Position = UDim2.new(0.42, 2, 0.5, -9)
-	minusBtn.BackgroundColor3 = Color3.fromRGB(36, 36, 50)
+	minusBtn.BackgroundColor3 = Color3.fromRGB(44, 49, 64)
 	minusBtn.Text = "-"
 	minusBtn.Font = Enum.Font.GothamBlack
 	minusBtn.TextSize = 13
-	minusBtn.TextColor3 = Color3.new(1, 1, 1)
+	minusBtn.TextColor3 = Color3.fromRGB(232, 238, 250)
 	minusBtn.Parent = row
 	corner(minusBtn, 6)
 	registerPanel(minusBtn)
@@ -849,11 +771,11 @@ local function addSlider(parent, scrollFrame, labelText, min, max, initial, onCh
 	local plusBtn = Instance.new("TextButton")
 	plusBtn.Size = UDim2.fromOffset(18, 18)
 	plusBtn.Position = UDim2.new(1, -22, 0.5, -9)
-	plusBtn.BackgroundColor3 = Color3.fromRGB(36, 36, 50)
+	plusBtn.BackgroundColor3 = Color3.fromRGB(44, 49, 64)
 	plusBtn.Text = "+"
 	plusBtn.Font = Enum.Font.GothamBlack
 	plusBtn.TextSize = 13
-	plusBtn.TextColor3 = Color3.new(1, 1, 1)
+	plusBtn.TextColor3 = Color3.fromRGB(232, 238, 250)
 	plusBtn.Parent = row
 	corner(plusBtn, 6)
 	registerPanel(plusBtn)
@@ -870,10 +792,10 @@ local function addSlider(parent, scrollFrame, labelText, min, max, initial, onCh
 		box = Instance.new("TextBox")
 		box.Size = UDim2.fromOffset(48, 18)
 		box.Position = UDim2.new(1, -56, 0, 3)
-		box.BackgroundColor3 = Color3.fromRGB(14, 14, 20)
+		box.BackgroundColor3 = Color3.fromRGB(22, 25, 33)
 		box.Font = Enum.Font.GothamBold
 		box.TextSize = 11
-		box.TextColor3 = Color3.new(1, 1, 1)
+		box.TextColor3 = Color3.fromRGB(232, 238, 250)
 		box.ClearTextOnFocus = true
 		box.Text = tostring(value)
 		box.Parent = row
@@ -969,7 +891,6 @@ local function addSlider(parent, scrollFrame, labelText, min, max, initial, onCh
 		end
 	end)
 end
-
 
 local function getChar()
 	local c = player.Character
@@ -1133,7 +1054,7 @@ RunService.Heartbeat:Connect(function(dt)
 	end
 	pcall(function() hum:SetStateEnabled(Enum.HumanoidStateType.FallingDown, false) end)
 	airPart.CFrame = CFrame.new(root.Position.X, platY, root.Position.Z)
-	airPart.Color = Color3.fromHSV((tick() * 0.25) % 1, 1, 1)
+	airPart.Color = Color3.fromRGB(90, 165, 255)
 end)
 
 local comboToggle
@@ -1141,8 +1062,6 @@ comboToggle = addToggle(gA, "NoClip+Airwalk", function(on)
 	if noclipToggle.on ~= on then noclipToggle.set(on) end
 	if airToggle.on ~= on then airToggle.set(on) end
 end)
-
-
 
 local infJumpToggle = addToggle(gA, "Unli Jump", function(on) unliJump = on end)
 track(game:GetService("UserInputService").JumpRequest:Connect(function()
@@ -1205,7 +1124,7 @@ local speedToggle = addToggle(gB, "Speed Up", function(on)
 	end
 end)
 
-	RunService.Heartbeat:Connect(function()
+RunService.Heartbeat:Connect(function()
 	if not speedUp then return end
 	local _, _, hum = getChar()
 	if hum then hum.WalkSpeed = walkSpeed end
@@ -1213,6 +1132,7 @@ end)
 
 addSlider(gB, gB, "Fly Speed", 10, 300, flySpeed, function(v) flySpeed = v end, nil, 1000)
 addSlider(gB, gB, "Walk Speed", 16, 200, walkSpeed, function(v) walkSpeed = v end, nil, 500)
+
 do
 	addHeader(gB, "PROTEKSI")
 	local lastSafeCF = nil
@@ -1535,12 +1455,12 @@ do
 	udBox.Size = UDim2.fromOffset(300, 170)
 	udBox.AnchorPoint = Vector2.new(1, 0)
 	udBox.Position = UDim2.new(1, -14, 0.14, 0)
-	udBox.BackgroundColor3 = Color3.fromRGB(16, 18, 26)
-	udBox.BackgroundTransparency = 0.15
+	udBox.BackgroundColor3 = Color3.fromRGB(28, 31, 40)
+	udBox.BackgroundTransparency = 0.08
 	udBox.Visible = false
 	udBox.Parent = main.Parent
 	corner(udBox, 12)
-	addStroke(udBox, 1.5, 0.2)
+	addStroke(udBox, 1.4, 0.2)
 
 	local dpadLocked = false
 
@@ -1551,37 +1471,37 @@ do
 	udLabel.Text = "STEALTH D-PAD"
 	udLabel.Font = Enum.Font.GothamBold
 	udLabel.TextSize = 11
-	udLabel.TextColor3 = Color3.fromRGB(160, 195, 255)
+	udLabel.TextColor3 = Color3.fromRGB(165, 195, 245)
 	udLabel.Parent = udBox
 
-		local dpadHidden = false
+	local dpadHidden = false
 
 	local hideDpadBtn = Instance.new("TextButton")
 	hideDpadBtn.Size = UDim2.fromOffset(22, 20)
 	hideDpadBtn.AnchorPoint = Vector2.new(1, 0)
 	hideDpadBtn.Position = UDim2.new(1, -10, 0, 4)
-	hideDpadBtn.BackgroundColor3 = Color3.fromRGB(135, 35, 50)
+	hideDpadBtn.BackgroundColor3 = Color3.fromRGB(135, 42, 58)
 	hideDpadBtn.Text = "X"
 	hideDpadBtn.Font = Enum.Font.GothamBold
 	hideDpadBtn.TextSize = 10
 	hideDpadBtn.TextColor3 = Color3.new(1, 1, 1)
 	hideDpadBtn.Parent = udBox
 	corner(hideDpadBtn, 6)
-	addStroke(hideDpadBtn, 1.2, 0.55)
+	addStroke(hideDpadBtn, 1.1, 0.55)
 	registerPanel(hideDpadBtn)
 
 	local lockDpadBtn = Instance.new("TextButton")
 	lockDpadBtn.Size = UDim2.fromOffset(52, 20)
 	lockDpadBtn.AnchorPoint = Vector2.new(1, 0)
 	lockDpadBtn.Position = UDim2.new(1, -36, 0, 4)
-	lockDpadBtn.BackgroundColor3 = Color3.fromRGB(28, 30, 44)
+	lockDpadBtn.BackgroundColor3 = Color3.fromRGB(36, 40, 52)
 	lockDpadBtn.Text = "KUNCI"
 	lockDpadBtn.Font = Enum.Font.GothamBold
 	lockDpadBtn.TextSize = 9.5
-	lockDpadBtn.TextColor3 = Color3.fromRGB(210, 225, 255)
+	lockDpadBtn.TextColor3 = Color3.fromRGB(220, 230, 250)
 	lockDpadBtn.Parent = udBox
 	corner(lockDpadBtn, 6)
-	addStroke(lockDpadBtn, 1.2, 0.35)
+	addStroke(lockDpadBtn, 1.1, 0.35)
 	registerPanel(lockDpadBtn)
 
 	local dragging, dragInput, dragStart, startPos = false, nil, nil, nil
@@ -1589,7 +1509,7 @@ do
 		dpadLocked = not dpadLocked
 		if dpadLocked then dragging = false dragInput = nil end
 		lockDpadBtn.Text = dpadLocked and "TERKUNCI" or "KUNCI"
-		lockDpadBtn.BackgroundColor3 = dpadLocked and Color3.fromRGB(140, 45, 60) or Color3.fromRGB(28, 30, 44)
+		lockDpadBtn.BackgroundColor3 = dpadLocked and Color3.fromRGB(140, 45, 60) or Color3.fromRGB(36, 40, 52)
 		toast(dpadLocked and "Posisi D-Pad dikunci" or "Posisi D-Pad dibuka")
 	end)
 
@@ -1624,21 +1544,21 @@ do
 		local b = Instance.new("TextButton")
 		b.Size = UDim2.fromOffset(86, 56)
 		b.Position = UDim2.fromOffset(xOff, yOff)
-		b.BackgroundColor3 = Color3.fromRGB(26, 26, 36)
+		b.BackgroundColor3 = Color3.fromRGB(36, 40, 52)
 		b.Text = txt
 		b.Font = Enum.Font.GothamBold
 		b.TextSize = 12
-		b.TextColor3 = Color3.new(1, 1, 1)
+		b.TextColor3 = Color3.fromRGB(232, 238, 250)
 		b.Parent = udBox
 		corner(b, 9)
-		addStroke(b, 1.5, phase)
+		addStroke(b, 1.3, phase)
 		registerPanel(b)
 
 		local activeTouches = {}
 		local function syncState()
 			local pressed = next(activeTouches) ~= nil
 			dPad[key] = pressed
-			b.BackgroundColor3 = pressed and Color3.fromRGB(60, 90, 150) or Color3.fromRGB(26, 26, 36)
+			b.BackgroundColor3 = pressed and Color3.fromRGB(62, 102, 185) or Color3.fromRGB(36, 40, 52)
 		end
 
 		b.InputBegan:Connect(function(i)
@@ -1656,7 +1576,6 @@ do
 		table.insert(dpadBtns, { btn = b, touches = activeTouches, key = key })
 	end
 
-	-- Layout D-Pad 2x Lipat
 	mkBtn("ATAS", 10, 32, "U", 0.4)
 	mkBtn("MAJU", 106, 32, "F", 0.1)
 	mkBtn("BAWAH", 202, 32, "D", 0.8)
@@ -1680,7 +1599,7 @@ do
 				for _, item in ipairs(dpadBtns) do
 					table.clear(item.touches)
 					dPad[item.key] = false
-					item.btn.BackgroundColor3 = Color3.fromRGB(26, 26, 36)
+					item.btn.BackgroundColor3 = Color3.fromRGB(36, 40, 52)
 				end
 			end
 		end
@@ -1782,6 +1701,7 @@ attachToggle = addToggle(tA, "Attach Bawah Tanah", function(on)
 	end
 end)
 addSlider(tA, tA, "Kedalaman Tanah", 1, 100, tpDepth, function(v) tpDepth = v end, " st", 500)
+
 do
 	addHeader(tA, "FOLLOW, ORBIT & AIM")
 	local followOn, orbitOn, aimLockOn = false, false, false
@@ -1959,7 +1879,6 @@ end)
 
 addHeader(tB, "TP MANUAL TARGET")
 addButton(tB, "TP ke Target Pilihan", function()
-
 	local myRoot = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
 	if not myRoot then return end
 	if not (tpTarget and tpTarget.Parent and tpTarget.Character and tpTarget.Character:FindFirstChild("HumanoidRootPart")) then
@@ -1992,14 +1911,15 @@ local function renderTpTargets()
 			local selected = (tpTarget == plr)
 			local btn = Instance.new("TextButton")
 			btn.Size = UDim2.new(1, 0, 0, 30)
-			btn.BackgroundColor3 = selected and Color3.fromRGB(50, 90, 170) or Color3.fromRGB(26, 26, 36)
+			btn.BackgroundColor3 = selected and Color3.fromRGB(62, 102, 185) or Color3.fromRGB(36, 40, 52)
 			btn.Text = plr.DisplayName .. " (@" .. plr.Name .. ")"
 			btn.Font = Enum.Font.GothamMedium
 			btn.TextSize = 12
-			btn.TextColor3 = Color3.new(1, 1, 1)
+			btn.TextColor3 = Color3.fromRGB(232, 238, 250)
 			btn.TextTruncate = Enum.TextTruncate.AtEnd
 			btn.Parent = tpListFrame
 			corner(btn, 9)
+			addStroke(btn, 1.1, 0)
 			registerPanel(btn)
 
 			btn.MouseButton1Click:Connect(function()
@@ -2032,15 +1952,15 @@ tpBtn = Instance.new("TextButton")
 tpBtn.Name = "TPShortcut"
 tpBtn.Size = UDim2.fromOffset(54, 54)
 tpBtn.Position = UDim2.new(1, -150, 0.5, -27)
-tpBtn.BackgroundColor3 = Color3.fromRGB(14, 14, 20)
+tpBtn.BackgroundColor3 = Color3.fromRGB(32, 36, 48)
 tpBtn.Text = "TP"
 tpBtn.Font = Enum.Font.GothamBlack
 tpBtn.TextSize = 16
-tpBtn.TextColor3 = Color3.new(1, 1, 1)
+tpBtn.TextColor3 = Color3.fromRGB(235, 240, 252)
 tpBtn.Visible = false
 tpBtn.Parent = gui
 corner(tpBtn, 27)
-addStroke(tpBtn, 2.5, 0.5)
+addStroke(tpBtn, 1.5, 0.5)
 
 addHeader(pB, "KUNCI POP-UP")
 addToggle(pB, "Kunci Pop-up", function(on)
@@ -2084,14 +2004,14 @@ local function buildEsp(plr)
 
 	local pill = Instance.new("Frame")
 	pill.Size = UDim2.fromScale(1, 1)
-	pill.BackgroundColor3 = Color3.fromRGB(12, 12, 18)
-	pill.BackgroundTransparency = 0.35
+	pill.BackgroundColor3 = Color3.fromRGB(28, 31, 40)
+	pill.BackgroundTransparency = 0.25
 	pill.BorderSizePixel = 0
 	pill.Parent = bb
 	corner(pill, 8)
 	local ps = Instance.new("UIStroke", pill)
-	ps.Thickness = 1.5
-	table.insert(rgbStrokes, { ps, 0.3 })
+	ps.Thickness = 1.4
+	ps.Color = Color3.fromRGB(100, 165, 255)
 
 	local label = Instance.new("TextLabel")
 	label.Size = UDim2.new(1, -8, 1, 0)
@@ -2109,6 +2029,7 @@ local function buildEsp(plr)
 	hl.Adornee = char
 	hl.FillTransparency = 1
 	hl.OutlineTransparency = 0
+	hl.OutlineColor = Color3.fromRGB(100, 165, 255)
 	hl.DepthMode = Enum.HighlightDepthMode.AlwaysOnTop
 	hl.Parent = char
 
@@ -2151,13 +2072,13 @@ local function buildTargetEsp(plr)
 
 	local pill = Instance.new("Frame")
 	pill.Size = UDim2.fromScale(1, 1)
-	pill.BackgroundColor3 = Color3.fromRGB(28, 22, 10)
-	pill.BackgroundTransparency = 0.25
+	pill.BackgroundColor3 = Color3.fromRGB(32, 28, 18)
+	pill.BackgroundTransparency = 0.2
 	pill.BorderSizePixel = 0
 	pill.Parent = bb
 	corner(pill, 8)
 	local ps = Instance.new("UIStroke", pill)
-	ps.Thickness = 1.8
+	ps.Thickness = 1.6
 	ps.Color = Color3.fromRGB(255, 200, 40)
 
 	local label = Instance.new("TextLabel")
@@ -2236,15 +2157,15 @@ do
 				if char and espWanted(plr) then task.defer(buildEsp, plr) end
 			elseif myRoot then
 				local d = math.floor((root.Position - myRoot.Position).Magnitude + 0.5)
-				local nameCol = isTarget(plr) and "rgb(255,215,90)" or "rgb(255,255,255)"
+				local nameCol = isTarget(plr) and "rgb(255,215,90)" or "rgb(235,240,252)"
 				e.label.Text = string.format(
-					'<font color="%s"><b>%s</b></font>\n<font size="11" color="rgb(185,185,205)">%d m</font>',
+					'<font color="%s"><b>%s</b></font>\n<font size="11" color="rgb(175,185,210)">%d m</font>',
 					nameCol, escapeRich(plr.DisplayName), d
 				)
 				e.hl.OutlineColor = e.ps.Color
 			end
 		end
-			for plr, e in pairs(targetEspObjs) do
+		for plr, e in pairs(targetEspObjs) do
 			local char = plr.Character
 			local root = char and char:FindFirstChild("HumanoidRootPart")
 			if not (targetEspOn and isTarget(plr)) then
@@ -2278,13 +2199,13 @@ local R15_BONES = {
 	{ "LowerTorso", "RightUpperLeg" }, { "RightUpperLeg", "RightLowerLeg" }, { "RightLowerLeg", "RightFoot" },
 }
 local R6_BONES = {
-    {"Head", "Torso", Vector3.zero, Vector3.new(0, -0.9, 0)},
-    {"Torso", "Torso", Vector3.new(-1.5, 0.75, 0), Vector3.new(1.5, 0.75, 0)},
-    {"Left Arm", "Left Arm", Vector3.new(0, 0.75, 0), Vector3.new(0, -0.9, 0)},
-    {"Right Arm", "Right Arm", Vector3.new(0, 0.75, 0), Vector3.new(0, -0.9, 0)},
-    {"Torso", "Torso", Vector3.new(-0.5, -0.9, 0), Vector3.new(0.5, -0.9, 0)},
-    {"Left Leg", "Left Leg", Vector3.new(0, 0.9, 0), Vector3.new(0, -0.95, 0)},
-    {"Right Leg", "Right Leg", Vector3.new(0, 0.9, 0), Vector3.new(0, -0.95, 0)},
+	{"Head", "Torso", Vector3.zero, Vector3.new(0, -0.9, 0)},
+	{"Torso", "Torso", Vector3.new(-1.5, 0.75, 0), Vector3.new(1.5, 0.75, 0)},
+	{"Left Arm", "Left Arm", Vector3.new(0, 0.75, 0), Vector3.new(0, -0.9, 0)},
+	{"Right Arm", "Right Arm", Vector3.new(0, 0.75, 0), Vector3.new(0, -0.9, 0)},
+	{"Torso", "Torso", Vector3.new(-0.5, -0.9, 0), Vector3.new(0.5, -0.9, 0)},
+	{"Left Leg", "Left Leg", Vector3.new(0, 0.9, 0), Vector3.new(0, -0.95, 0)},
+	{"Right Leg", "Right Leg", Vector3.new(0, 0.9, 0), Vector3.new(0, -0.95, 0)},
 }
 
 local function hideAvatar(char)
@@ -2397,11 +2318,11 @@ do
 		end
 	end)
 
-		local skelCols = {
-		Color3.fromRGB(255, 255, 255), -- Putih
-		Color3.fromRGB(255, 55, 75),   -- Merah
-		Color3.fromRGB(60, 150, 255),  -- Biru
-		Color3.fromRGB(255, 220, 50),  -- Kuning
+	local skelCols = {
+		Color3.fromRGB(255, 255, 255),
+		Color3.fromRGB(255, 55, 75),
+		Color3.fromRGB(60, 150, 255),
+		Color3.fromRGB(255, 220, 50),
 	}
 
 	RunService.RenderStepped:Connect(function()
@@ -2435,18 +2356,18 @@ do
 
 	local searchBox = Instance.new("TextBox")
 	searchBox.Size = UDim2.new(1, 0, 0, 34)
-	searchBox.BackgroundColor3 = Color3.fromRGB(26, 26, 36)
+	searchBox.BackgroundColor3 = Color3.fromRGB(22, 25, 33)
 	searchBox.Font = Enum.Font.GothamBold
 	searchBox.TextSize = 13
-	searchBox.TextColor3 = Color3.new(1, 1, 1)
+	searchBox.TextColor3 = Color3.fromRGB(232, 238, 250)
 	searchBox.PlaceholderText = "Cari username / display name"
-	searchBox.PlaceholderColor3 = Color3.fromRGB(130, 130, 150)
+	searchBox.PlaceholderColor3 = Color3.fromRGB(130, 140, 165)
 	searchBox.Text = ""
 	searchBox.ClearTextOnFocus = false
 	searchBox.LayoutOrder = nextOrder()
 	searchBox.Parent = rA
 	corner(searchBox, 10)
-	addStroke(searchBox, 1.5, 0.2)
+	addStroke(searchBox, 1.3, 0.2)
 	registerPanel(searchBox)
 
 	local function makeListFrame(parent)
@@ -2469,10 +2390,11 @@ do
 		b.Text = text
 		b.Font = Enum.Font.GothamMedium
 		b.TextSize = 12
-		b.TextColor3 = Color3.new(1, 1, 1)
+		b.TextColor3 = Color3.fromRGB(232, 238, 250)
 		b.TextTruncate = Enum.TextTruncate.AtEnd
 		b.Parent = parent
 		corner(b, 8)
+		addStroke(b, 1.1, 0)
 		b.MouseButton1Click:Connect(cb)
 		return b
 	end
@@ -2490,7 +2412,7 @@ do
 		l.Text = text
 		l.Font = Enum.Font.GothamMedium
 		l.TextSize = 11
-		l.TextColor3 = Color3.fromRGB(150, 150, 170)
+		l.TextColor3 = Color3.fromRGB(155, 168, 195)
 		l.TextXAlignment = Enum.TextXAlignment.Left
 		l.Parent = parent
 	end
@@ -2509,7 +2431,7 @@ do
 			listLabel(targetsFrame, "Belum ada target (maks " .. MAX_TARGETS .. ")")
 		end
 		for _, plr in ipairs(targets) do
-			listButton(targetsFrame, plr.DisplayName .. " (@" .. plr.Name .. ")  [x]", Color3.fromRGB(100, 40, 55), function()
+			listButton(targetsFrame, plr.DisplayName .. " (@" .. plr.Name .. ")  [x]", Color3.fromRGB(115, 42, 58), function()
 				for i, t in ipairs(targets) do
 					if t == plr then table.remove(targets, i) break end
 				end
@@ -2534,7 +2456,7 @@ do
 		if #list == 0 then listLabel(resultsFrame, "Tidak ada hasil") end
 		for i = 1, #list do
 			local plr = list[i]
-			local color = isTarget(plr) and Color3.fromRGB(40, 100, 60) or Color3.fromRGB(26, 26, 36)
+			local color = isTarget(plr) and Color3.fromRGB(45, 115, 70) or Color3.fromRGB(36, 40, 52)
 			listButton(resultsFrame, plr.DisplayName .. " (@" .. plr.Name .. ")", color, function()
 				if isTarget(plr) then
 					for k, t in ipairs(targets) do
@@ -2575,7 +2497,7 @@ do
 		end
 		if not on and not skelOn then clearAllSkeletons() end
 	end)
-		do
+	do
 		local tracerOn, tracerOnlyTarget = false, false
 		local tracerLines = {}
 		local tracerFolder = Instance.new("Folder")
@@ -2700,7 +2622,6 @@ do
 end
 
 do
-
 	local popperMod = nil
 	local origPopperUpdate = nil
 	local origOcclusion = player.DevCameraOcclusionMode
@@ -2723,7 +2644,6 @@ do
 	end
 
 	addToggle(vA, "Kamera Tembus Dinding", function(on)
-
 		if on then
 			origOcclusion = player.DevCameraOcclusionMode
 			pcall(function()
@@ -2795,7 +2715,7 @@ RunService.Heartbeat:Connect(function()
 		if plr ~= player then
 			local char = plr.Character
 			local hrp = char and char:FindFirstChild("HumanoidRootPart")
-						if hrp and hrp:IsA("BasePart") then
+			if hrp and hrp:IsA("BasePart") then
 				if not hbSaved[hrp] then
 					local ok, shape = pcall(function() return hrp.Shape end)
 					hbSaved[hrp] = {
@@ -2952,7 +2872,6 @@ do
 	end)
 end
 
-
 addHeader(oA, "AVATAR PLAYER LAIN")
 avatarToggle = addToggle(oA, "Hide Avatar", function(on)
 	avatarHideOn = on
@@ -3045,7 +2964,7 @@ do
 		end)
 	end
 
-		gfxToggle = addToggle(oB, "Hapus Efek & Bayangan", function(on)
+	gfxToggle = addToggle(oB, "Hapus Efek & Bayangan", function(on)
 		if on then gfxApply() else gfxRevert() end
 	end)
 end
@@ -3211,7 +3130,7 @@ local floats = {}
 do
 	local floatSlots = {}
 
-		local function makeFloat(label, onClick, obj, key)
+	local function makeFloat(label, onClick, obj, key)
 		local n = 1
 		while floatSlots[n] do n += 1 end
 		floatSlots[n] = true
@@ -3224,15 +3143,15 @@ do
 		else
 			btn.Position = UDim2.new(1, -66 - math.floor((n - 1) / 6) * 58, 0.1, ((n - 1) % 6) * 56)
 		end
-		btn.BackgroundColor3 = Color3.fromRGB(14, 14, 20)
+		btn.BackgroundColor3 = Color3.fromRGB(32, 36, 48)
 		btn.Text = label
 		btn.Font = Enum.Font.GothamBlack
 		btn.TextSize = 11
-		btn.TextColor3 = Color3.new(1, 1, 1)
+		btn.TextColor3 = Color3.fromRGB(235, 240, 252)
 		btn.TextWrapped = true
 		btn.Parent = gui
 		corner(btn, 25)
-		addStroke(btn, 2.5, (n * 0.13) % 1)
+		addStroke(btn, 1.5, (n * 0.13) % 1)
 
 		local dragStart, startPos, moved
 		btn.InputBegan:Connect(function(i)
@@ -3289,7 +3208,7 @@ do
 	addPopup(pA, "Noclip", "NOCLIP", function() noclipToggle.set(not noclipToggle.on) end, noclipToggle)
 	addPopup(pA, "Airwalk", "AIR", function() airToggle.set(not airToggle.on) end, airToggle)
 	addPopup(pA, "Air Swim", "SWIM", function() ext.swimT.set(not ext.swimT.on) end, ext.swimT)
-    addPopup(pA, "NoClip+Airwalk", "NC+A", function() comboToggle.set(not comboToggle.on) end, comboToggle)
+	addPopup(pA, "NoClip+Airwalk", "NC+A", function() comboToggle.set(not comboToggle.on) end, comboToggle)
 	addPopup(pA, "Unli Jump", "JUMP", function() infJumpToggle.set(not infJumpToggle.on) end, infJumpToggle)
 	addPopup(pA, "Speed Up", "SPEED", function() speedToggle.set(not speedToggle.on) end, speedToggle)
 	addPopup(pA, "Attach Tanah", "ATTACH", function() attachToggle.set(not attachToggle.on) end, attachToggle)
@@ -3358,18 +3277,18 @@ do
 
 	local wpBox = Instance.new("TextBox")
 	wpBox.Size = UDim2.new(1, 0, 0, 32)
-	wpBox.BackgroundColor3 = Color3.fromRGB(26, 26, 36)
+	wpBox.BackgroundColor3 = Color3.fromRGB(22, 25, 33)
 	wpBox.Font = Enum.Font.GothamBold
 	wpBox.TextSize = 12
-	wpBox.TextColor3 = Color3.new(1, 1, 1)
+	wpBox.TextColor3 = Color3.fromRGB(232, 238, 250)
 	wpBox.PlaceholderText = "Nama file (contoh: bg.jpg)"
-	wpBox.PlaceholderColor3 = Color3.fromRGB(130, 130, 150)
+	wpBox.PlaceholderColor3 = Color3.fromRGB(130, 140, 165)
 	wpBox.Text = ""
 	wpBox.ClearTextOnFocus = false
 	wpBox.LayoutOrder = nextOrder()
 	wpBox.Parent = sA
 	corner(wpBox, 10)
-	addStroke(wpBox, 1.5, 0.25)
+	addStroke(wpBox, 1.3, 0.25)
 	registerPanel(wpBox)
 
 	ext.applyWallpaper = function(fileName)
@@ -3617,6 +3536,7 @@ do
 		toast("Layout, ukuran & tombol map direset")
 	end)
 end
+
 do
 	local HttpService = game:GetService("HttpService")
 	local AE_STATE = "ZeFera/autoexec.json"
@@ -3735,6 +3655,7 @@ do
 		end)
 	end)
 end
+
 ----------------------------------------------------------------
 -- Gerakan fly & buka/tutup menu
 ----------------------------------------------------------------
@@ -3870,28 +3791,12 @@ UIS.InputEnded:Connect(function(i)
 end)
 
 RunService.RenderStepped:Connect(function()
-	local t = tick()
-	local h = (t * 0.25) % 1
-	for _, e in ipairs(rgbStrokes) do
-		if e[1].Parent then
-			e[1].Color = Color3.fromHSV((h + e[2]) % 1, 1, 1)
-		end
-	end
-	titleGrad.Color = ColorSequence.new({
-		ColorSequenceKeypoint.new(0, Color3.fromHSV(h, 1, 1)),
-		ColorSequenceKeypoint.new(0.5, Color3.fromHSV((h + 0.33) % 1, 1, 1)),
-		ColorSequenceKeypoint.new(1, Color3.fromHSV((h + 0.66) % 1, 1, 1)),
-	})
-	titleGrad.Rotation = (t * 90) % 360
-	for _, s in ipairs(scrolls) do
-		s.ScrollBarImageColor3 = Color3.fromHSV(h, 1, 1)
-	end
 	for i = #floats, 1, -1 do
 		local f = floats[i]
 		if not f.btn.Parent then
 			table.remove(floats, i)
 		elseif f.obj then
-			f.btn.BackgroundColor3 = f.obj.on and Color3.fromRGB(26, 90, 52) or Color3.fromRGB(14, 14, 20)
+			f.btn.BackgroundColor3 = f.obj.on and Color3.fromRGB(45, 115, 75) or Color3.fromRGB(32, 36, 48)
 		end
 	end
 end)
@@ -3907,7 +3812,7 @@ do
 	local footer = Instance.new("Frame")
 	footer.Size = UDim2.new(1, 0, 0, 34)
 	footer.Position = UDim2.new(0, 0, 1, -34)
-	footer.BackgroundColor3 = Color3.fromRGB(18, 18, 26)
+	footer.BackgroundColor3 = Color3.fromRGB(24, 27, 36)
 	footer.BorderSizePixel = 0
 	footer.Parent = main
 	ext.footer = footer
@@ -3916,20 +3821,21 @@ do
 	local footLine = Instance.new("Frame")
 	footLine.Size = UDim2.new(1, -20, 0, 1)
 	footLine.Position = UDim2.fromOffset(10, 0)
-	footLine.BackgroundColor3 = Color3.fromRGB(45, 45, 62)
+	footLine.BackgroundColor3 = Color3.fromRGB(46, 52, 68)
 	footLine.BorderSizePixel = 0
 	footLine.Parent = footer
+
 	local chatNoteBtn = Instance.new("TextButton")
 	chatNoteBtn.Size = UDim2.fromOffset(92, 24)
 	chatNoteBtn.Position = UDim2.fromOffset(10, 5)
-	chatNoteBtn.BackgroundColor3 = Color3.fromRGB(28, 30, 44)
+	chatNoteBtn.BackgroundColor3 = Color3.fromRGB(36, 40, 52)
 	chatNoteBtn.Text = "💬 CATATAN"
 	chatNoteBtn.Font = Enum.Font.GothamBold
 	chatNoteBtn.TextSize = 10.5
-	chatNoteBtn.TextColor3 = Color3.fromRGB(210, 225, 255)
+	chatNoteBtn.TextColor3 = Color3.fromRGB(220, 230, 250)
 	chatNoteBtn.Parent = footer
 	corner(chatNoteBtn, 8)
-	addStroke(chatNoteBtn, 1.3, 0.4)
+	addStroke(chatNoteBtn, 1.2, 0.4)
 	registerPanel(chatNoteBtn)
 
 	if ext.searchWrap then
@@ -3941,11 +3847,11 @@ do
 	local statPill = Instance.new("Frame")
 	statPill.Size = UDim2.fromOffset(136, 24)
 	statPill.Position = UDim2.new(1, -146, 0, 5)
-	statPill.BackgroundColor3 = Color3.fromRGB(22, 24, 34)
+	statPill.BackgroundColor3 = Color3.fromRGB(36, 40, 52)
 	statPill.BorderSizePixel = 0
 	statPill.Parent = footer
 	corner(statPill, 8)
-	addStroke(statPill, 1.3, 0.7)
+	addStroke(statPill, 1.2, 0.7)
 	registerPanel(statPill)
 
 	local statLbl = Instance.new("TextLabel")
@@ -3954,7 +3860,7 @@ do
 	statLbl.RichText = true
 	statLbl.Font = Enum.Font.GothamBold
 	statLbl.TextSize = 10.5
-	statLbl.TextColor3 = Color3.new(1, 1, 1)
+	statLbl.TextColor3 = Color3.fromRGB(232, 238, 250)
 	statLbl.Text = "FPS -- | -- ms"
 	statLbl.Parent = statPill
 
@@ -3976,24 +3882,23 @@ do
 			local fpsCol = fps >= 50 and "rgb(90,235,140)" or (fps >= 30 and "rgb(255,215,80)" or "rgb(255,95,105)")
 			local pingCol = ping <= 90 and "rgb(90,235,140)" or (ping <= 180 and "rgb(255,215,80)" or "rgb(255,95,105)")
 			statLbl.Text = string.format(
-				'<font color="%s">FPS %d</font> <font color="rgb(110,110,130)">|</font> <font color="%s">%d ms</font>',
+				'<font color="%s">FPS %d</font> <font color="rgb(130,140,165)">|</font> <font color="%s">%d ms</font>',
 				fpsCol, fps, pingCol, ping
 			)
 		end)
 	end
 
-
 	local NOTE_W, NOTE_H = 270, 210
 	local noteFrame = Instance.new("Frame")
 	noteFrame.Size = UDim2.fromOffset(NOTE_W, 0)
 	noteFrame.Position = UDim2.new(0.5, -135, 0.25, 0)
-	noteFrame.BackgroundColor3 = Color3.fromRGB(14, 14, 20)
+	noteFrame.BackgroundColor3 = Color3.fromRGB(28, 31, 40)
 	noteFrame.BorderSizePixel = 0
 	noteFrame.ClipsDescendants = true
 	noteFrame.Visible = false
 	noteFrame.Parent = gui
 	corner(noteFrame, 14)
-	addStroke(noteFrame, 2.5, 0.7)
+	addStroke(noteFrame, 1.4, 0.7)
 	registerPanel(noteFrame)
 
 	local noteHeader = Instance.new("Frame")
@@ -4009,14 +3914,14 @@ do
 	noteTitle.Text = "CATATAN"
 	noteTitle.Font = Enum.Font.GothamBlack
 	noteTitle.TextSize = 14
-	noteTitle.TextColor3 = Color3.new(1, 1, 1)
+	noteTitle.TextColor3 = Color3.fromRGB(235, 240, 252)
 	noteTitle.TextXAlignment = Enum.TextXAlignment.Left
 	noteTitle.Parent = noteHeader
 
 	local copyNoteBtn = Instance.new("TextButton")
 	copyNoteBtn.Size = UDim2.fromOffset(44, 24)
 	copyNoteBtn.Position = UDim2.new(1, -124, 0, 6)
-	copyNoteBtn.BackgroundColor3 = Color3.fromRGB(40, 70, 140)
+	copyNoteBtn.BackgroundColor3 = Color3.fromRGB(52, 85, 160)
 	copyNoteBtn.Text = "SALIN"
 	copyNoteBtn.Font = Enum.Font.GothamBold
 	copyNoteBtn.TextSize = 10
@@ -4027,7 +3932,7 @@ do
 	local clearNoteBtn = Instance.new("TextButton")
 	clearNoteBtn.Size = UDim2.fromOffset(36, 24)
 	clearNoteBtn.Position = UDim2.new(1, -76, 0, 6)
-	clearNoteBtn.BackgroundColor3 = Color3.fromRGB(120, 30, 45)
+	clearNoteBtn.BackgroundColor3 = Color3.fromRGB(130, 40, 55)
 	clearNoteBtn.Text = "DEL"
 	clearNoteBtn.Font = Enum.Font.GothamBold
 	clearNoteBtn.TextSize = 10
@@ -4038,25 +3943,25 @@ do
 	local noteClose = Instance.new("TextButton")
 	noteClose.Size = UDim2.fromOffset(26, 24)
 	noteClose.Position = UDim2.new(1, -36, 0, 6)
-	noteClose.BackgroundColor3 = Color3.fromRGB(30, 30, 42)
+	noteClose.BackgroundColor3 = Color3.fromRGB(36, 40, 52)
 	noteClose.Text = "X"
 	noteClose.Font = Enum.Font.GothamBold
 	noteClose.TextSize = 13
-	noteClose.TextColor3 = Color3.new(1, 1, 1)
+	noteClose.TextColor3 = Color3.fromRGB(232, 238, 250)
 	noteClose.Parent = noteHeader
 	corner(noteClose, 7)
 
 	local noteScroll = Instance.new("ScrollingFrame")
 	noteScroll.Size = UDim2.new(1, -20, 1, -46)
 	noteScroll.Position = UDim2.fromOffset(10, 38)
-	noteScroll.BackgroundColor3 = Color3.fromRGB(22, 22, 32)
+	noteScroll.BackgroundColor3 = Color3.fromRGB(22, 25, 33)
 	noteScroll.BorderSizePixel = 0
 	noteScroll.ScrollBarThickness = 4
 	noteScroll.CanvasSize = UDim2.new()
 	noteScroll.AutomaticCanvasSize = Enum.AutomaticSize.Y
 	noteScroll.Parent = noteFrame
 	corner(noteScroll, 10)
-	addStroke(noteScroll, 1.2, 0.2)
+	addStroke(noteScroll, 1.1, 0.2)
 	registerPanel(noteScroll)
 	table.insert(scrolls, noteScroll)
 
@@ -4067,9 +3972,9 @@ do
 	noteBox.BackgroundTransparency = 1
 	noteBox.Font = Enum.Font.GothamMedium
 	noteBox.TextSize = 12
-	noteBox.TextColor3 = Color3.new(1, 1, 1)
+	noteBox.TextColor3 = Color3.fromRGB(232, 238, 250)
 	noteBox.PlaceholderText = "Tulis catatan di sini..."
-	noteBox.PlaceholderColor3 = Color3.fromRGB(130, 130, 150)
+	noteBox.PlaceholderColor3 = Color3.fromRGB(130, 140, 165)
 	noteBox.TextXAlignment = Enum.TextXAlignment.Left
 	noteBox.TextYAlignment = Enum.TextYAlignment.Top
 	noteBox.MultiLine = true
@@ -4111,7 +4016,7 @@ do
 
 	local function toggleNote()
 		noteOpen = not noteOpen
-		chatNoteBtn.BackgroundColor3 = noteOpen and Color3.fromRGB(50, 90, 170) or Color3.fromRGB(28, 30, 44)
+		chatNoteBtn.BackgroundColor3 = noteOpen and Color3.fromRGB(62, 102, 185) or Color3.fromRGB(36, 40, 52)
 		if noteOpen then
 			noteFrame.Visible = true
 			noteFrame.Size = UDim2.fromOffset(NOTE_W, 0)
@@ -4258,20 +4163,20 @@ do
 	end
 
 	local function refreshAutoBtn()
-		autoCfgBtn.BackgroundColor3 = autoLoadOn and Color3.fromRGB(40, 135, 75) or Color3.fromRGB(30, 30, 42)
+		autoCfgBtn.BackgroundColor3 = autoLoadOn and Color3.fromRGB(45, 135, 80) or Color3.fromRGB(36, 40, 52)
 	end
 
 	local CFG_W, CFG_H = 250, 176
 	local cfgFrame = Instance.new("Frame")
 	cfgFrame.Size = UDim2.fromOffset(CFG_W, 0)
 	cfgFrame.Position = UDim2.new(0.5, -125, 0.3, 0)
-	cfgFrame.BackgroundColor3 = Color3.fromRGB(14, 14, 20)
+	cfgFrame.BackgroundColor3 = Color3.fromRGB(28, 31, 40)
 	cfgFrame.BorderSizePixel = 0
 	cfgFrame.ClipsDescendants = true
 	cfgFrame.Visible = false
 	cfgFrame.Parent = gui
 	corner(cfgFrame, 14)
-	addStroke(cfgFrame, 2.5, 0.5)
+	addStroke(cfgFrame, 1.4, 0.5)
 	registerPanel(cfgFrame)
 
 	local cfgHeader = Instance.new("Frame")
@@ -4287,18 +4192,18 @@ do
 	cfgTitle.Text = "CONFIG"
 	cfgTitle.Font = Enum.Font.GothamBlack
 	cfgTitle.TextSize = 15
-	cfgTitle.TextColor3 = Color3.new(1, 1, 1)
+	cfgTitle.TextColor3 = Color3.fromRGB(235, 240, 252)
 	cfgTitle.TextXAlignment = Enum.TextXAlignment.Left
 	cfgTitle.Parent = cfgHeader
 
 	local cfgClose = Instance.new("TextButton")
 	cfgClose.Size = UDim2.fromOffset(28, 26)
 	cfgClose.Position = UDim2.new(1, -36, 0, 5)
-	cfgClose.BackgroundColor3 = Color3.fromRGB(30, 30, 42)
+	cfgClose.BackgroundColor3 = Color3.fromRGB(36, 40, 52)
 	cfgClose.Text = "X"
 	cfgClose.Font = Enum.Font.GothamBold
 	cfgClose.TextSize = 14
-	cfgClose.TextColor3 = Color3.new(1, 1, 1)
+	cfgClose.TextColor3 = Color3.fromRGB(232, 238, 250)
 	cfgClose.Parent = cfgHeader
 	corner(cfgClose, 8)
 
@@ -4306,14 +4211,14 @@ do
 		local b = Instance.new("TextButton")
 		b.Size = UDim2.fromOffset(w, h)
 		b.Position = UDim2.fromOffset(x, y)
-		b.BackgroundColor3 = Color3.fromRGB(26, 26, 36)
+		b.BackgroundColor3 = Color3.fromRGB(36, 40, 52)
 		b.Text = text
 		b.Font = Enum.Font.GothamBold
 		b.TextSize = 13
-		b.TextColor3 = Color3.new(1, 1, 1)
+		b.TextColor3 = Color3.fromRGB(232, 238, 250)
 		b.Parent = cfgFrame
 		corner(b, 10)
-		addStroke(b, 1.5, x / 250)
+		addStroke(b, 1.2, x / 250)
 		registerPanel(b)
 		b.MouseButton1Click:Connect(cb)
 		return b
@@ -4328,24 +4233,24 @@ do
 	statusLbl.TextWrapped = true
 	statusLbl.TextXAlignment = Enum.TextXAlignment.Left
 	statusLbl.TextYAlignment = Enum.TextYAlignment.Top
-	statusLbl.TextColor3 = Color3.fromRGB(185, 185, 205)
+	statusLbl.TextColor3 = Color3.fromRGB(185, 195, 215)
 	statusLbl.Text = ""
 	statusLbl.Parent = cfgFrame
 
 	local function setStatus(text, color)
 		statusLbl.Text = text
-		statusLbl.TextColor3 = color or Color3.fromRGB(185, 185, 205)
+		statusLbl.TextColor3 = color or Color3.fromRGB(185, 195, 215)
 	end
 
 	local slotBtns = {}
 	local function selectSlot(n)
 		cfgSlot = n
 		for i, b in ipairs(slotBtns) do
-			b.BackgroundColor3 = (i == n) and Color3.fromRGB(50, 90, 170) or Color3.fromRGB(26, 26, 36)
+			b.BackgroundColor3 = (i == n) and Color3.fromRGB(62, 102, 185) or Color3.fromRGB(36, 40, 52)
 		end
 		local has = false
 		if isfile then pcall(function() has = isfile(cfgPath(n)) end) end
-		setStatus("Slot " .. n .. (has and ": ada config tersimpan" or ": masih kosong"), Color3.fromRGB(185, 185, 205))
+		setStatus("Slot " .. n .. (has and ": ada config tersimpan" or ": masih kosong"), Color3.fromRGB(185, 195, 215))
 		if autoLoadOn then saveAutoState() end
 	end
 
@@ -4432,39 +4337,36 @@ end
 do
 	local isOpen2 = false
 
-	-- Tombol LAYAR 2 di Bar Bawah Menu 1 (sebelah tombol CATATAN)
 	local toLayer2Btn = Instance.new("TextButton")
 	toLayer2Btn.Name = "Layer2SwitchBtn"
 	toLayer2Btn.Size = UDim2.fromOffset(74, 24)
 	toLayer2Btn.Position = UDim2.fromOffset(108, 5)
-	toLayer2Btn.BackgroundColor3 = Color3.fromRGB(28, 30, 44)
+	toLayer2Btn.BackgroundColor3 = Color3.fromRGB(36, 40, 52)
 	toLayer2Btn.Text = "LAYAR 2"
 	toLayer2Btn.Font = Enum.Font.GothamBold
 	toLayer2Btn.TextSize = 10.5
-	toLayer2Btn.TextColor3 = Color3.fromRGB(210, 225, 255)
+	toLayer2Btn.TextColor3 = Color3.fromRGB(220, 230, 250)
 	toLayer2Btn.Parent = ext.footer
 	corner(toLayer2Btn, 8)
-	addStroke(toLayer2Btn, 1.3, 0.25)
+	addStroke(toLayer2Btn, 1.2, 0.25)
 	registerPanel(toLayer2Btn)
 
-	-- Geser & sesuaikan lebar kotak pencarian agar sejajar rapi
 	if ext.searchWrap then
 		ext.searchWrap.Position = UDim2.fromOffset(188, 5)
 		ext.searchWrap.Size = UDim2.new(1, -340, 0, 24)
 	end
 
-	-- Frame Panel Menu Ke-2 (Rasio Ukuran Identik)
 	local main2 = Instance.new("Frame")
 	main2.Name = "ZeFeraMenu2"
 	main2.Size = CLOSED
 	main2.Position = main.Position
-	main2.BackgroundColor3 = Color3.fromRGB(14, 14, 20)
+	main2.BackgroundColor3 = Color3.fromRGB(28, 31, 40)
 	main2.BorderSizePixel = 0
 	main2.ClipsDescendants = true
 	main2.Visible = false
 	main2.Parent = gui
 	corner(main2, 14)
-	addStroke(main2, 2.5, 0)
+	addStroke(main2, 1.4, 0)
 	registerPanel(main2)
 	ext.main2 = main2
 
@@ -4484,7 +4386,6 @@ do
 		bgImg2.Visible = true
 	end
 
-	-- Header Menu 2
 	local header2 = Instance.new("Frame")
 	header2.Size = UDim2.new(1, 0, 0, 40)
 	header2.BackgroundTransparency = 1
@@ -4498,24 +4399,23 @@ do
 	title2.Text = "ZEFERA HUB • LAYAR 2"
 	title2.Font = Enum.Font.GothamBlack
 	title2.TextSize = 14
-	title2.TextColor3 = Color3.new(1, 1, 1)
+	title2.TextColor3 = Color3.fromRGB(235, 240, 252)
 	title2.TextXAlignment = Enum.TextXAlignment.Left
 	title2.Parent = header2
-	local titleGrad2 = Instance.new("UIGradient", title2)
 
 	local closeBtn2 = Instance.new("TextButton")
 	closeBtn2.Size = UDim2.fromOffset(28, 28)
 	closeBtn2.Position = UDim2.new(1, -38, 0, 6)
-	closeBtn2.BackgroundColor3 = Color3.fromRGB(30, 30, 42)
+	closeBtn2.BackgroundColor3 = Color3.fromRGB(36, 40, 52)
 	closeBtn2.Text = "X"
 	closeBtn2.Font = Enum.Font.GothamBold
 	closeBtn2.TextSize = 14
-	closeBtn2.TextColor3 = Color3.new(1, 1, 1)
+	closeBtn2.TextColor3 = Color3.fromRGB(232, 238, 250)
 	closeBtn2.Parent = header2
 	corner(closeBtn2, 8)
+	addStroke(closeBtn2, 1.2, 0)
 	registerPanel(closeBtn2)
 
-	-- Navigasi Tab & Area Konten Layar Ke-2 (Sistem 2 Kolom Identik)
 	local tabBar2 = Instance.new("ScrollingFrame")
 	tabBar2.Position = UDim2.fromOffset(10, TAB_Y)
 	tabBar2.Size = UDim2.new(1, -20, 0, 30)
@@ -4560,7 +4460,8 @@ do
 				p.Visible = false
 			end
 			if tabs2[k] then
-				tabs2[k].BackgroundColor3 = (k == i) and Color3.fromRGB(50, 90, 170) or Color3.fromRGB(26, 26, 36)
+				tabs2[k].BackgroundColor3 = (k == i) and Color3.fromRGB(62, 102, 185) or Color3.fromRGB(36, 40, 52)
+				tabs2[k].TextColor3 = (k == i) and Color3.new(1, 1, 1) or Color3.fromRGB(205, 215, 235)
 			end
 		end
 	end
@@ -4570,15 +4471,15 @@ do
 		local btn = Instance.new("TextButton")
 		btn.Size = UDim2.fromOffset(94, 26)
 		btn.LayoutOrder = idx
-		btn.BackgroundColor3 = Color3.fromRGB(26, 26, 36)
+		btn.BackgroundColor3 = Color3.fromRGB(36, 40, 52)
 		btn.Text = label
 		btn.Font = Enum.Font.GothamBold
 		btn.TextSize = 11
-		btn.TextColor3 = Color3.new(1, 1, 1)
+		btn.TextColor3 = Color3.fromRGB(205, 215, 235)
 		btn.TextTruncate = Enum.TextTruncate.AtEnd
 		btn.Parent = tabBar2
 		corner(btn, 9)
-		addStroke(btn, 1.5, idx * 0.2)
+		addStroke(btn, 1.3, idx * 0.2)
 		registerPanel(btn)
 
 		local page = Instance.new("Frame")
@@ -4593,11 +4494,10 @@ do
 		return makeColumn(page, 0), makeColumn(page, 1)
 	end
 
-	-- Bar Bawah Menu 2
 	local footer2 = Instance.new("Frame")
 	footer2.Size = UDim2.new(1, 0, 0, 34)
 	footer2.Position = UDim2.new(0, 0, 1, -34)
-	footer2.BackgroundColor3 = Color3.fromRGB(18, 18, 26)
+	footer2.BackgroundColor3 = Color3.fromRGB(24, 27, 36)
 	footer2.BorderSizePixel = 0
 	footer2.Parent = main2
 	registerPanel(footer2)
@@ -4605,23 +4505,22 @@ do
 	local footLine2 = Instance.new("Frame")
 	footLine2.Size = UDim2.new(1, -20, 0, 1)
 	footLine2.Position = UDim2.fromOffset(10, 0)
-	footLine2.BackgroundColor3 = Color3.fromRGB(45, 45, 62)
+	footLine2.BackgroundColor3 = Color3.fromRGB(46, 52, 68)
 	footLine2.BorderSizePixel = 0
 	footLine2.Parent = footer2
 
-	-- Tombol Kembali ke LAYAR 1 (posisi X = 108 sama persis dengan tombol LAYAR 2)
 	local toLayer1Btn = Instance.new("TextButton")
 	toLayer1Btn.Name = "Layer1SwitchBtn"
 	toLayer1Btn.Size = UDim2.fromOffset(74, 24)
 	toLayer1Btn.Position = UDim2.fromOffset(108, 5)
-	toLayer1Btn.BackgroundColor3 = Color3.fromRGB(28, 30, 44)
+	toLayer1Btn.BackgroundColor3 = Color3.fromRGB(36, 40, 52)
 	toLayer1Btn.Text = "LAYAR 1"
 	toLayer1Btn.Font = Enum.Font.GothamBold
 	toLayer1Btn.TextSize = 10.5
-	toLayer1Btn.TextColor3 = Color3.fromRGB(210, 225, 255)
+	toLayer1Btn.TextColor3 = Color3.fromRGB(220, 230, 250)
 	toLayer1Btn.Parent = footer2
 	corner(toLayer1Btn, 8)
-	addStroke(toLayer1Btn, 1.3, 0.25)
+	addStroke(toLayer1Btn, 1.2, 0.25)
 	registerPanel(toLayer1Btn)
 
 	local layer2InfoLbl = Instance.new("TextLabel")
@@ -4631,11 +4530,10 @@ do
 	layer2InfoLbl.Text = "Menu Ekstra • Rasio Identik"
 	layer2InfoLbl.Font = Enum.Font.GothamBold
 	layer2InfoLbl.TextSize = 10.5
-	layer2InfoLbl.TextColor3 = Color3.fromRGB(150, 160, 185)
+	layer2InfoLbl.TextColor3 = Color3.fromRGB(155, 168, 195)
 	layer2InfoLbl.TextXAlignment = Enum.TextXAlignment.Left
 	layer2InfoLbl.Parent = footer2
 
-	-- Fungsi Buka/Tutup Menu 2 (menghilangkan sementara Menu 1)
 	local function setOpen2(v)
 		isOpen2 = v
 		ext.isOpen2 = v
@@ -4677,7 +4575,6 @@ do
 		end
 	end)
 
-	-- Fitur Drag Header Menu 2
 	do
 		local dragging, dragStart, startPos
 		header2.InputBegan:Connect(function(i)
@@ -4790,9 +4687,8 @@ do
 	end)
 end
 
-	-- TAB 2 DI LAYAR KE-2: INTERAKSI
-
-	do
+-- TAB 2 DI LAYAR KE-2: INTERAKSI
+do
 	local iA, iB = ext.addTab2("INTERAKSI")
 
 	addHeader(iA, "INTERAKSI MAP")
@@ -4926,7 +4822,6 @@ end
 			folder.Parent = char
 			carryHeadFolder = folder
 
-			-- 1. Sembunyikan Kepala Asli & Kumpulkan Aksesoris
 			local head = char:FindFirstChild("Head")
 			local headAccHandles = {}
 			if head and head:IsA("BasePart") then
@@ -4960,14 +4855,12 @@ end
 				end
 			end
 
-			-- 2. Buat Kepala & Rambut di Tangan Kanan (Metode CFrame Non-Fisika)
 			local rHand = char:FindFirstChild("RightHand")
 			local rArmR6 = char:FindFirstChild("Right Arm")
 			local gripPart = rHand or rArmR6
 			
 			if head and gripPart then
 				local fakeHead = head:Clone()
-				-- Hapus SEMUA pengganggu fisika
 				for _, c in ipairs(fakeHead:GetDescendants()) do
 					if c:IsA("JointInstance") or c:IsA("Attachment") or c:IsA("Constraint") or c:IsA("BodyMover") or c:IsA("Script") then
 						c:Destroy()
@@ -4979,7 +4872,7 @@ end
 				fakeHead.CanTouch = false
 				fakeHead.CanQuery = false
 				fakeHead.Massless = true
-				fakeHead.Anchored = true -- WELD-FREE
+				fakeHead.Anchored = true
 				for _, d in ipairs(fakeHead:GetChildren()) do
 					if d:IsA("Decal") then d.Transparency = 0 end
 				end
@@ -4998,12 +4891,11 @@ end
 					fakeAcc.CanTouch = false
 					fakeAcc.CanQuery = false
 					fakeAcc.Massless = true
-					fakeAcc.Anchored = true -- WELD-FREE
+					fakeAcc.Anchored = true
 					fakeAcc.Parent = folder
 					table.insert(fakeAccs, {fake = fakeAcc, orig = origHandle})
 				end
 
-				-- RenderStepped Loop (Update posisi 60fps tanpa las)
 				local rsConn
 				rsConn = RunService.RenderStepped:Connect(function()
 					if not carryHeadFolder or not carryHeadFolder.Parent then
@@ -5024,7 +4916,6 @@ end
 				end)
 			end
 
-			-- 3. Korblox Peg (Metode CFrame Non-Fisika)
 			local rUpper = char:FindFirstChild("RightUpperLeg")
 			local rLower = char:FindFirstChild("RightLowerLeg")
 			local rFoot = char:FindFirstChild("RightFoot")
@@ -5047,7 +4938,7 @@ end
 				korbPart.CanTouch = false
 				korbPart.CanQuery = false
 				korbPart.Massless = true
-				korbPart.Anchored = true -- WELD-FREE
+				korbPart.Anchored = true
 				korbPart.Parent = folder
 
 				local m = Instance.new("SpecialMesh")
@@ -5094,7 +4985,7 @@ end
 	end))
 end
 
--- TAB 3 DI LAYAR KE-2: UNIVERSAL REAL-TIME OBJECT SCANNER (Blok Mandiri)
+-- TAB 3 DI LAYAR KE-2: UNIVERSAL REAL-TIME OBJECT SCANNER
 do
 	local scA, scB = ext.addTab2("SCANNER")
 	local scanQuery = ""
@@ -5191,8 +5082,8 @@ do
 
 					local lbl = Instance.new("TextLabel")
 					lbl.Size = UDim2.fromScale(1, 1)
-					lbl.BackgroundColor3 = Color3.fromRGB(16, 16, 24)
-					lbl.BackgroundTransparency = 0.3
+					lbl.BackgroundColor3 = Color3.fromRGB(28, 31, 40)
+					lbl.BackgroundTransparency = 0.25
 					lbl.Text = item.name
 					lbl.Font = Enum.Font.GothamBold
 					lbl.TextSize = 11
@@ -5279,18 +5170,18 @@ do
 	addHeader(scA, "SCANNER REAL-TIME")
 	local queryBox = Instance.new("TextBox")
 	queryBox.Size = UDim2.new(1, 0, 0, 32)
-	queryBox.BackgroundColor3 = Color3.fromRGB(26, 26, 36)
+	queryBox.BackgroundColor3 = Color3.fromRGB(22, 25, 33)
 	queryBox.Font = Enum.Font.GothamBold
 	queryBox.TextSize = 12
-	queryBox.TextColor3 = Color3.new(1, 1, 1)
+	queryBox.TextColor3 = Color3.fromRGB(232, 238, 250)
 	queryBox.PlaceholderText = "Cari nama item (misal: Coin)..."
-	queryBox.PlaceholderColor3 = Color3.fromRGB(130, 130, 150)
+	queryBox.PlaceholderColor3 = Color3.fromRGB(130, 140, 165)
 	queryBox.Text = ""
 	queryBox.ClearTextOnFocus = false
 	queryBox.LayoutOrder = nextOrder()
 	queryBox.Parent = scA
 	corner(queryBox, 10)
-	addStroke(queryBox, 1.5, 0.25)
+	addStroke(queryBox, 1.3, 0.25)
 	registerPanel(queryBox)
 
 	queryBox:GetPropertyChangedSignal("Text"):Connect(function()
@@ -5300,18 +5191,18 @@ do
 
 	local excludeBox = Instance.new("TextBox")
 	excludeBox.Size = UDim2.new(1, 0, 0, 32)
-	excludeBox.BackgroundColor3 = Color3.fromRGB(26, 26, 36)
+	excludeBox.BackgroundColor3 = Color3.fromRGB(22, 25, 33)
 	excludeBox.Font = Enum.Font.GothamBold
 	excludeBox.TextSize = 12
-	excludeBox.TextColor3 = Color3.new(1, 1, 1)
+	excludeBox.TextColor3 = Color3.fromRGB(232, 238, 250)
 	excludeBox.PlaceholderText = "Kecualikan kata (misal: Spawn)..."
-	excludeBox.PlaceholderColor3 = Color3.fromRGB(130, 130, 150)
+	excludeBox.PlaceholderColor3 = Color3.fromRGB(130, 140, 165)
 	excludeBox.Text = ""
 	excludeBox.ClearTextOnFocus = false
 	excludeBox.LayoutOrder = nextOrder()
 	excludeBox.Parent = scA
 	corner(excludeBox, 10)
-	addStroke(excludeBox, 1.5, 0.25)
+	addStroke(excludeBox, 1.3, 0.25)
 	registerPanel(excludeBox)
 
 	excludeBox:GetPropertyChangedSignal("Text"):Connect(function()
@@ -5349,7 +5240,7 @@ do
 	selScanLbl.Text = "Target Auto: Semua Hasil"
 	selScanLbl.Font = Enum.Font.GothamBold
 	selScanLbl.TextSize = 11
-	selScanLbl.TextColor3 = Color3.fromRGB(160, 215, 255)
+	selScanLbl.TextColor3 = Color3.fromRGB(155, 200, 255)
 	selScanLbl.TextXAlignment = Enum.TextXAlignment.Left
 	selScanLbl.TextTruncate = Enum.TextTruncate.AtEnd
 	selScanLbl.LayoutOrder = nextOrder()
@@ -5376,7 +5267,6 @@ do
 		toast("Scanner & pilihan direset")
 	end)
 
-	-- Loop Real-Time Scan setiap 0.8 detik saat Auto Scan aktif
 	task.spawn(function()
 		while task.wait(0.8) do
 			if liveScanOn then
@@ -5385,7 +5275,6 @@ do
 		end
 	end)
 
-	-- Loop Auto Collect khusus target terpilih (hanya objek valid & terlihat)
 	task.spawn(function()
 		while task.wait(0.25) do
 			if autoCollectOn then
@@ -5442,7 +5331,7 @@ do
 			empty.Text = "Nyalakan 'Auto Scan Real-Time'..."
 			empty.Font = Enum.Font.GothamMedium
 			empty.TextSize = 11
-			empty.TextColor3 = Color3.fromRGB(140, 145, 170)
+			empty.TextColor3 = Color3.fromRGB(155, 168, 195)
 			empty.TextXAlignment = Enum.TextXAlignment.Left
 			empty.Parent = scanListFrame
 			return
@@ -5452,14 +5341,15 @@ do
 			local b = Instance.new("TextButton")
 			b.Size = UDim2.new(1, 0, 0, 28)
 			b.LayoutOrder = idx
-			b.BackgroundColor3 = isChosen and Color3.fromRGB(50, 90, 170) or Color3.fromRGB(26, 26, 36)
+			b.BackgroundColor3 = isChosen and Color3.fromRGB(62, 102, 185) or Color3.fromRGB(36, 40, 52)
 			b.Text = string.format("[%dm] %s", item.dist, item.name)
 			b.Font = Enum.Font.GothamBold
 			b.TextSize = 11.5
-			b.TextColor3 = isChosen and Color3.fromRGB(130, 235, 255) or Color3.fromRGB(255, 225, 110)
+			b.TextColor3 = isChosen and Color3.new(1, 1, 1) or Color3.fromRGB(255, 225, 110)
 			b.TextTruncate = Enum.TextTruncate.AtEnd
 			b.Parent = scanListFrame
 			corner(b, 8)
+			addStroke(b, 1.1, 0)
 			registerPanel(b)
 
 			b.MouseButton1Click:Connect(function()
@@ -5482,7 +5372,7 @@ do
 	renderScanList()
 end
 
--- TAB 4 DI LAYAR KE-2: WAYPOINT+ (Multi-Titik Permanen per-Map + Auto Loop TP)
+-- TAB 4 DI LAYAR KE-2: WAYPOINT+
 do
 	local wpA, wpB = ext.addTab2("WAYPOINT+")
 	local HttpService = game:GetService("HttpService")
@@ -5533,18 +5423,18 @@ do
 
 	local wpNameBox = Instance.new("TextBox")
 	wpNameBox.Size = UDim2.new(1, 0, 0, 32)
-	wpNameBox.BackgroundColor3 = Color3.fromRGB(26, 26, 36)
+	wpNameBox.BackgroundColor3 = Color3.fromRGB(22, 25, 33)
 	wpNameBox.Font = Enum.Font.GothamBold
 	wpNameBox.TextSize = 12
-	wpNameBox.TextColor3 = Color3.new(1, 1, 1)
+	wpNameBox.TextColor3 = Color3.fromRGB(232, 238, 250)
 	wpNameBox.PlaceholderText = "Nama lokasi (opsional)..."
-	wpNameBox.PlaceholderColor3 = Color3.fromRGB(130, 130, 150)
+	wpNameBox.PlaceholderColor3 = Color3.fromRGB(130, 140, 165)
 	wpNameBox.Text = ""
 	wpNameBox.ClearTextOnFocus = false
 	wpNameBox.LayoutOrder = nextOrder()
 	wpNameBox.Parent = wpA
 	corner(wpNameBox, 10)
-	addStroke(wpNameBox, 1.5, 0.25)
+	addStroke(wpNameBox, 1.3, 0.25)
 	registerPanel(wpNameBox)
 
 	addButton(wpA, "+ Simpan Posisi Saat Ini", function()
@@ -5591,7 +5481,6 @@ do
 		toast("Semua waypoint dihapus")
 	end)
 
-	-- Loop Otomatis Berpindah antar Titik (Kecepatan Tinggi)
 	task.spawn(function()
 		local idx = 1
 		while true do
@@ -5635,7 +5524,7 @@ do
 			empty.Text = "Belum ada titik tersimpan di map ini."
 			empty.Font = Enum.Font.GothamMedium
 			empty.TextSize = 11
-			empty.TextColor3 = Color3.fromRGB(140, 145, 170)
+			empty.TextColor3 = Color3.fromRGB(155, 168, 195)
 			empty.TextXAlignment = Enum.TextXAlignment.Left
 			empty.Parent = wpListFrame
 			return
@@ -5644,9 +5533,10 @@ do
 			local row = Instance.new("Frame")
 			row.Size = UDim2.new(1, 0, 0, 30)
 			row.LayoutOrder = i
-			row.BackgroundColor3 = Color3.fromRGB(26, 26, 36)
+			row.BackgroundColor3 = Color3.fromRGB(36, 40, 52)
 			row.Parent = wpListFrame
 			corner(row, 8)
+			addStroke(row, 1.1, 0)
 			registerPanel(row)
 
 			local tpBtn = Instance.new("TextButton")
@@ -5656,7 +5546,7 @@ do
 			tpBtn.Text = string.format("  %d. %s", i, wp.name)
 			tpBtn.Font = Enum.Font.GothamBold
 			tpBtn.TextSize = 11.5
-			tpBtn.TextColor3 = Color3.fromRGB(130, 235, 255)
+			tpBtn.TextColor3 = Color3.fromRGB(145, 215, 255)
 			tpBtn.TextXAlignment = Enum.TextXAlignment.Left
 			tpBtn.TextTruncate = Enum.TextTruncate.AtEnd
 			tpBtn.Parent = row
@@ -5673,7 +5563,7 @@ do
 			local delBtn = Instance.new("TextButton")
 			delBtn.Size = UDim2.fromOffset(26, 24)
 			delBtn.Position = UDim2.new(1, -29, 0.5, -12)
-			delBtn.BackgroundColor3 = Color3.fromRGB(165, 45, 65)
+			delBtn.BackgroundColor3 = Color3.fromRGB(155, 45, 65)
 			delBtn.Text = "X"
 			delBtn.Font = Enum.Font.GothamBlack
 			delBtn.TextSize = 11
@@ -5723,28 +5613,28 @@ do
 		scrollTrack.Name = "RightScrollTrack"
 		scrollTrack.Size = UDim2.new(0, 26, refSF.Size.Y.Scale, refSF.Size.Y.Offset - 6)
 		scrollTrack.Position = UDim2.new(1, -28, refSF.Position.Y.Scale, refSF.Position.Y.Offset + 3)
-		scrollTrack.BackgroundColor3 = Color3.fromRGB(22, 22, 32)
+		scrollTrack.BackgroundColor3 = Color3.fromRGB(24, 27, 36)
 		scrollTrack.BorderSizePixel = 0
 		scrollTrack.ZIndex = 20
 		scrollTrack.Parent = hostFrame
 		corner(scrollTrack, 10)
-		addStroke(scrollTrack, 1.4, 0.25)
+		addStroke(scrollTrack, 1.2, 0.25)
 
 		local thumb = Instance.new("TextButton")
 		thumb.Name = "RightScrollThumb"
 		thumb.Size = UDim2.new(1, -4, 0, 66)
 		thumb.Position = UDim2.fromOffset(2, 0)
-		thumb.BackgroundColor3 = Color3.fromRGB(64, 68, 104)
+		thumb.BackgroundColor3 = Color3.fromRGB(52, 58, 78)
 		thumb.Text = "▲\n≡\n▼"
 		thumb.Font = Enum.Font.GothamBold
 		thumb.TextSize = 11
 		thumb.LineHeight = 0.95
-		thumb.TextColor3 = Color3.fromRGB(240, 244, 255)
+		thumb.TextColor3 = Color3.fromRGB(235, 240, 252)
 		thumb.AutoButtonColor = false
 		thumb.ZIndex = 21
 		thumb.Parent = scrollTrack
 		corner(thumb, 8)
-		addStroke(thumb, 1.4, 0.55)
+		addStroke(thumb, 1.2, 0.55)
 
 		local draggingScroll = false
 
@@ -5770,7 +5660,7 @@ do
 		thumb.InputBegan:Connect(function(inp)
 			if inp.UserInputType == Enum.UserInputType.Touch or inp.UserInputType == Enum.UserInputType.MouseButton1 then
 				draggingScroll = true
-				thumb.BackgroundColor3 = Color3.fromRGB(95, 102, 150)
+				thumb.BackgroundColor3 = Color3.fromRGB(72, 82, 110)
 			end
 		end)
 
@@ -5791,7 +5681,7 @@ do
 		track(UserInputService.InputEnded:Connect(function(inp)
 			if inp.UserInputType == Enum.UserInputType.Touch or inp.UserInputType == Enum.UserInputType.MouseButton1 then
 				draggingScroll = false
-				thumb.BackgroundColor3 = Color3.fromRGB(58, 62, 92)
+				thumb.BackgroundColor3 = Color3.fromRGB(52, 58, 78)
 			end
 		end))
 
@@ -5836,5 +5726,5 @@ if not __ok then
 			Text = tostring(__err):sub(1, 150),
 			Duration = 10,
 		}) 
-     end)
-	end
+	end)
+end
